@@ -24,7 +24,7 @@ No visitor account registration is required. Your browser automatically gets an 
 ### For the owner
 
 1. Open the **Owner Inbox** link.
-2. Sign in using the email and password of your configured Firebase admin account.
+2. Sign in using the email and password of your configured Firebase admin account. Leave **Keep me signed in on this device** selected to retain the authenticated session after closing the browser; deselect it on shared devices. Sign out to end the session. The app does not store your password.
 3. Select a visitor's conversation to read messages.
 4. Type a reply and tap **Send**.
 5. On mobile, use the **Inbox** button to return to the conversation list.

@@ -13,7 +13,7 @@
       document.head.append(manifest);
     }
   </script>
-  <link rel="stylesheet" href="style.css?v=chat3">
+  <link rel="stylesheet" href="style.css?v=remember1">
 </head>
 <body>
 <main class="shell">
@@ -30,6 +30,7 @@
     <form id="loginForm">
       <label>Email<input id="email" type="email" autocomplete="username" required></label>
       <label>Password<input id="password" type="password" autocomplete="current-password" required></label>
+      <label class="remember-login"><input type="checkbox" id="rememberMe" checked> Keep me signed in on this device</label>
       <button type="submit">Sign in</button>
     </form>
   </section>
@@ -112,6 +113,6 @@
   window.addEventListener('resize', syncChatHeight);
   syncChatHeight();
 </script>
-<script type="module" src="app.js?v=chat3"></script>
+<script type="module" src="app.js?v=remember1"></script>
 </body>
 </html>

@@ -318,7 +318,8 @@ async function start() {
   const app = initializeApp(firebaseConfig, admin ? 'connect-owner' : 'connect-visitor');
   auth = getAuth(app);
   db = getDatabase(app);
-  await setPersistence(auth, admin ? browserSessionPersistence : browserLocalPersistence);
+  // Preserve the owner's saved persistence preference; visitors keep their chat identity.
+  if (!admin) await setPersistence(auth, browserLocalPersistence);
   onValue(ref(db, '.info/connected'), snapshot => {
     connected = snapshot.val() === true;
     $('status').textContent = connected ? 'Online' : 'Offline / connecting';
@@ -388,6 +389,7 @@ $('loginForm').addEventListener('submit', async event => {
   button.disabled = true;
   try {
     $('setup').hidden = true;
+    await setPersistence(auth, $('rememberMe').checked ? browserLocalPersistence : browserSessionPersistence);
     await signInWithEmailAndPassword(auth, $('email').value.trim(), $('password').value);
     $('password').value = '';
   } catch (error) { fail(error); }
