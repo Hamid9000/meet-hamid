@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#f4f5f7">
+  <title>Connect — Private messages</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main class="shell">
+  <header class="top">
+    <div class="mark" aria-hidden="true">C</div>
+    <div class="brand"><strong>Connect</strong><span id="subtitle">Private messages</span></div>
+    <span class="status" id="status" role="status">Connecting…</span>
+  </header>
+  <section id="setup" hidden class="error" role="alert"></section>
+  <section id="login" hidden class="login">
+    <h1>Inbox sign in</h1>
+    <p>Sign in with your private owner account.</p>
+    <form id="loginForm">
+      <label>Email<input id="email" type="email" autocomplete="username" required></label>
+      <label>Password<input id="password" type="password" autocomplete="current-password" required></label>
+      <button type="submit">Sign in</button>
+    </form>
+  </section>
+  <section id="workspace" hidden class="workspace">
+    <aside id="sidebar" hidden>
+      <div class="sidehead"><h2>Inbox</h2><button id="signOut" class="secondary">Sign out</button></div>
+      <button id="enableNotifications" class="secondary notifications" hidden>Enable notifications while open</button>
+      <div id="conversations" aria-label="Conversations"></div>
+    </aside>
+    <section class="chat" aria-label="Chat">
+      <div class="chathead">
+        <h1 id="chatTitle">Say hello.</h1>
+        <p id="chatHint">No sign-up needed. Return in the same browser to see replies.</p>
+      </div>
+      <div id="messages" class="messages" role="log" aria-live="polite"></div>
+      <form id="messageForm" class="compose">
+        <textarea id="message" placeholder="Write a message…" aria-label="Message" rows="2" maxlength="1000" required></textarea>
+        <button id="send" type="submit" disabled>Send</button>
+      </form>
+      <p id="info" class="info" role="status">Messages are stored online and are visible to you and the inbox owner. Avoid sharing sensitive information.</p>
+    </section>
+  </section>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>
