@@ -101,3 +101,6 @@ Both visitors and the owner can open the slide menu (☰) from the chat header o
 Clear chat history hides messages already received in this browser for the selected conversation, without deleting cloud messages or attachments or the other participant's copy. Clearing site storage removes this local preference. Use individual sent-message Delete for supported permanent message deletion.
 
 Visitor and owner PIN lock (separate PINs per role and browser) hides the app screen when leaving the tab, on reload and via Lock now. A salted PBKDF2 PIN verifier is stored locally; no PIN is uploaded or committed. It is not encryption or a replacement for authentication, can be bypassed by someone who controls browser storage/developer tools, and does not protect data already downloaded. Keep the PIN safe: there is no recovery without resetting browser data (which may lose anonymous conversation access).
+
+### Sound and wallpaper choices
+Both roles can choose 10 original short synthesized notification tones (five classic and five romantic/couple), or Silent. Use Listen to sound for a preview. Wallpaper settings offer the original five and 10 new classic/romantic abstract wallpapers with a preview. Preferences are stored locally; no external music files or paid services are needed.

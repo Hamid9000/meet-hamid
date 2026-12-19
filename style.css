@@ -391,3 +391,35 @@ html.chat-locked .shell{visibility:hidden!important;pointer-events:none!importan
 html.chat-locked #lockScreen::backdrop{background:var(--panel);}
 @media(prefers-reduced-motion:reduce){.visitor-drawer[open]{animation:none}}
 @media(max-width:650px){.chat-heading .visitor-menu-button{width:30px;min-width:30px;padding:0;font-size:20px}.visitor-drawer{padding-top:calc(16px + env(safe-area-inset-top,0px));padding-bottom:calc(16px + env(safe-area-inset-bottom,0px));}}
+
+/* Original compact composer icons and wallpaper preview */
+.composer-glyph{display:block;width:24px;height:24px;flex-shrink:0;pointer-events:none;}
+.menu-icon .composer-glyph{width:19px;height:19px;}
+.wallpaper-preview{display:grid;gap:6px;min-height:76px;padding:10px;border:1px solid var(--line);border-radius:12px;overflow:hidden;}
+.wallpaper-preview span{background:var(--surface);color:var(--ink);font-size:12px;border-radius:8px;padding:4px 9px;justify-self:start;}
+.wallpaper-preview span+span{justify-self:end;background:var(--accent-soft);}
+:root[data-wallpaper="slate"] .messages,.wallpaper-preview[data-wallpaper="slate"]{background-color:#e9eef2;background-image:repeating-linear-gradient(145deg,transparent 0 20px,#8093a41c 21px 22px,transparent 23px 44px);background-size:auto;background-position:0 0;}
+:root[data-theme="dark"][data-wallpaper="slate"] .messages,:root[data-theme="dark"] .wallpaper-preview[data-wallpaper="slate"]{background-color:#1a2630;}
+:root[data-wallpaper="sky"] .messages,.wallpaper-preview[data-wallpaper="sky"]{background-color:#e7f3fd;background-image:radial-gradient(ellipse at 18% 25%,#ffffff72 0 14%,transparent 15%),radial-gradient(ellipse at 70% 70%,#b7d7f477 0 18%,transparent 19%);background-size:auto;background-position:0 0;}
+:root[data-theme="dark"][data-wallpaper="sky"] .messages,:root[data-theme="dark"] .wallpaper-preview[data-wallpaper="sky"]{background-color:#1b2c40;}
+:root[data-wallpaper="forest"] .messages,.wallpaper-preview[data-wallpaper="forest"]{background-color:#e2efe5;background-image:radial-gradient(ellipse at 0% 100%,#658a653a 0 40%,transparent 70%),radial-gradient(ellipse at 90% 5%,#92be8d44 0 28%,transparent 65%);background-size:auto;background-position:0 0;}
+:root[data-theme="dark"][data-wallpaper="forest"] .messages,:root[data-theme="dark"] .wallpaper-preview[data-wallpaper="forest"]{background-color:#1b3026;}
+:root[data-wallpaper="lavender"] .messages,.wallpaper-preview[data-wallpaper="lavender"]{background-color:#eee9f9;background-image:repeating-linear-gradient(125deg,transparent 0 40px,#a998d61c 41px 42px,transparent 43px 82px);background-size:auto;background-position:0 0;}
+:root[data-theme="dark"][data-wallpaper="lavender"] .messages,:root[data-theme="dark"] .wallpaper-preview[data-wallpaper="lavender"]{background-color:#29243a;}
+:root[data-wallpaper="midnight"] .messages,.wallpaper-preview[data-wallpaper="midnight"]{background-color:#cddbed;background-image:radial-gradient(circle,#97a8e088 1px,transparent 2px),radial-gradient(circle,#f9edcdbb 1px,transparent 2px);background-size:43px 43px,71px 71px;background-position:0 0;}
+:root[data-theme="dark"][data-wallpaper="midnight"] .messages,:root[data-theme="dark"] .wallpaper-preview[data-wallpaper="midnight"]{background-color:#161d35;}
+:root[data-wallpaper="heart"] .messages,.wallpaper-preview[data-wallpaper="heart"]{background-color:#f9e4ec;background-image:radial-gradient(circle at 35% 37%,#e59db241 0 11%,transparent 12%),radial-gradient(circle at 65% 37%,#e59db241 0 11%,transparent 12%),conic-gradient(from 225deg at 50% 69%,#e59db241 0deg 90deg,transparent 90deg);background-size:54px 54px;background-position:0 0;}
+:root[data-theme="dark"][data-wallpaper="heart"] .messages,:root[data-theme="dark"] .wallpaper-preview[data-wallpaper="heart"]{background-color:#361f2b;}
+:root[data-wallpaper="blush"] .messages,.wallpaper-preview[data-wallpaper="blush"]{background-color:#f8e7ed;background-image:radial-gradient(ellipse at 10% 10%,#e9a7bb66 0,transparent 55%),radial-gradient(ellipse at 95% 85%,#e6a7be66 0,transparent 50%);background-size:auto;background-position:0 0;}
+:root[data-theme="dark"][data-wallpaper="blush"] .messages,:root[data-theme="dark"] .wallpaper-preview[data-wallpaper="blush"]{background-color:#392533;}
+:root[data-wallpaper="sunset"] .messages,.wallpaper-preview[data-wallpaper="sunset"]{background-color:#fae6d9;background-image:linear-gradient(145deg,#f9b58733,#e2a2bd44 55%,#b7abd244);background-size:auto;background-position:0 0;}
+:root[data-theme="dark"][data-wallpaper="sunset"] .messages,:root[data-theme="dark"] .wallpaper-preview[data-wallpaper="sunset"]{background-color:#392a32;}
+:root[data-wallpaper="peach"] .messages,.wallpaper-preview[data-wallpaper="peach"]{background-color:#faece2;background-image:radial-gradient(circle at 10% 18%,#e9a9873a 0 9%,transparent 10%),radial-gradient(circle at 90% 78%,#d98d9e30 0 12%,transparent 13%);background-size:90px 90px;background-position:0 0;}
+:root[data-theme="dark"][data-wallpaper="peach"] .messages,:root[data-theme="dark"] .wallpaper-preview[data-wallpaper="peach"]{background-color:#3b2825;}
+:root[data-wallpaper="starlove"] .messages,.wallpaper-preview[data-wallpaper="starlove"]{background-color:#f1e5f6;background-image:radial-gradient(circle,#c8a2da99 1px,transparent 2px),radial-gradient(circle,#e6a5beaa 1px,transparent 2px),linear-gradient(145deg,#cba3ed14,#f3a4c52b);background-size:36px 36px,57px 57px,auto;background-position:0 0;}
+:root[data-theme="dark"][data-wallpaper="starlove"] .messages,:root[data-theme="dark"] .wallpaper-preview[data-wallpaper="starlove"]{background-color:#2d233b;}
+.wallpaper-preview[data-wallpaper="mint"]{background-color:#edf3ef;}:root[data-theme="dark"] .wallpaper-preview[data-wallpaper="mint"]{background-color:#122321;}
+.wallpaper-preview[data-wallpaper="ocean"]{background-color:#e8f0f6;}:root[data-theme="dark"] .wallpaper-preview[data-wallpaper="ocean"]{background-color:#14252f;}
+.wallpaper-preview[data-wallpaper="sand"]{background-color:#f5efe4;}:root[data-theme="dark"] .wallpaper-preview[data-wallpaper="sand"]{background-color:#2e281e;}
+.wallpaper-preview[data-wallpaper="rose"]{background-color:#f9e8ee;}:root[data-theme="dark"] .wallpaper-preview[data-wallpaper="rose"]{background-color:#2c2028;}
+.wallpaper-preview[data-wallpaper="plain"]{background-color:#f8faf9;}:root[data-theme="dark"] .wallpaper-preview[data-wallpaper="plain"]{background-color:#121e19;}

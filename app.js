@@ -173,11 +173,12 @@ try { appearance = {...appearance,...JSON.parse(localStorage.getItem(settingsKey
 const prefersDark = matchMedia('(prefers-color-scheme: dark)');
 function applyAppearance() {
   const theme = ['system','light','dark'].includes(appearance.theme) ? appearance.theme : 'system';
-  const wallpaper = ['mint','ocean','sand','rose','plain'].includes(appearance.wallpaper) ? appearance.wallpaper : 'mint';
+  const wallpaper = ["mint","ocean","sand","rose","plain","slate","sky","forest","lavender","midnight","heart","blush","sunset","peach","starlove"].includes(appearance.wallpaper) ? appearance.wallpaper : 'mint';
   document.documentElement.dataset.theme = theme === 'system' ? (prefersDark.matches ? 'dark' : 'light') : theme;
   document.documentElement.dataset.wallpaper = wallpaper;
   $('themeSelect').value = theme;
   $('wallpaperSelect').value = wallpaper;
+  $('wallpaperPreview').dataset.wallpaper = wallpaper;
 }
 function saveAppearance() { try { localStorage.setItem(settingsKey,JSON.stringify(appearance)); } catch {} applyAppearance(); }
 applyAppearance();
@@ -671,11 +672,41 @@ function prepareSound(){
   if(notificationPrefs.sound==='off')return;
   try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;if(!soundContext)soundContext=new AC();if(soundContext.state==='suspended')void soundContext.resume().catch(()=>{});}catch{}
 }
+// Original short notification melodies; frequencies in Hz, onset and duration in seconds.
+const soundLibrary={
+  chime:[[660,0,.19],[880,.13,.22]],
+  ping:[[740,0,.20]],
+  breeze:[[523.25,0,.18],[659.25,.12,.22],[783.99,.24,.30]],
+  bell:[[1046.50,0,.32],[1318.51,.11,.40]],
+  sunrise:[[392,0,.15],[523.25,.14,.17],[659.25,.28,.18],[783.99,.42,.30]],
+  heartbeat:[[220,0,.12],[330,.15,.14],[220,.45,.12],[330,.60,.20]],
+  sweet:[[659.25,0,.22],[587.33,.17,.23],[523.25,.34,.32]],
+  together:[[392,0,.30],[523.25,0,.30],[440,.31,.32],[659.25,.31,.32]],
+  moonlight:[[440,0,.26],[523.25,.20,.24],[659.25,.40,.30],[523.25,.65,.38]],
+  loveletter:[[523.25,0,.16],[659.25,.15,.16],[698.46,.30,.19],[659.25,.49,.18],[783.99,.65,.34]]
+};
+let activeSoundNodes=[];
+function stopSound(){
+  for(const node of activeSoundNodes)try{node.stop();}catch{}
+  activeSoundNodes=[];
+}
 function playSound(){
+  stopSound();
   if(notificationPrefs.sound==='off'||!soundContext||soundContext.state!=='running')return false;
   try{
-    const frequencies=notificationPrefs.sound==='ping'?[740]:[660,880];
-    frequencies.forEach((f,i)=>{const o=soundContext.createOscillator(),g=soundContext.createGain(),t=soundContext.currentTime+i*.13;o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(.001,t);g.gain.exponentialRampToValueAtTime(.12,t+.025);g.gain.exponentialRampToValueAtTime(.001,t+.19);o.connect(g).connect(soundContext.destination);o.start(t);o.stop(t+.20);});
+    const notes=soundLibrary[notificationPrefs.sound]||soundLibrary.chime;
+    const start=soundContext.currentTime+.015;
+    for(const [frequency,delay,duration] of notes){
+      const o=soundContext.createOscillator(),g=soundContext.createGain(),t=start+delay;
+      o.type='sine';o.frequency.value=frequency;
+      g.gain.setValueAtTime(.0001,t);
+      g.gain.exponentialRampToValueAtTime(.09,t+Math.min(.035,duration/3));
+      g.gain.exponentialRampToValueAtTime(.0001,t+duration);
+      o.connect(g).connect(soundContext.destination);
+      activeSoundNodes.push(o);
+      o.onended=()=>{o.disconnect();g.disconnect();activeSoundNodes=activeSoundNodes.filter(n=>n!==o);};
+      o.start(t);o.stop(t+duration+.01);
+    }
     return true;
   }catch{return false;}
 }
@@ -702,7 +733,8 @@ $('notificationEnabled').onchange=async()=>{
   try{if(typeof Notification!=='undefined')permission=Notification.permission==='granted'?'granted':await Notification.requestPermission();}catch{}
   $('notificationNote').textContent=permission==='granted'?'Notifications enabled.':'Browser alerts unavailable or blocked; in-page sound can still work.';
 };
-$('notificationSound').onchange=()=>{notificationPrefs.sound=$('notificationSound').value;saveNotificationPrefs();prepareSound();};
+$('notificationSound').onchange=()=>{stopSound();notificationPrefs.sound=$('notificationSound').value;saveNotificationPrefs();prepareSound();};
+$('soundPreview').onclick=async()=>{prepareSound();if(soundContext?.state==='suspended')try{await soundContext.resume();}catch{}const played=playSound();$('notificationNote').textContent=played?'Playing selected sound.':notificationPrefs.sound==='off'?'Silent selected.':'Sound unavailable; tap again.';};
 $('notificationTest').onclick=async()=>{
   prepareSound();
   if(soundContext?.state==='suspended')try{await soundContext.resume();}catch{}
