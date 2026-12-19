@@ -1,0 +1,77 @@
+# Meet Hamid
+
+A personal, two-way messaging web application. Visitors can send messages without signing up, and the inbox owner can reply privately. Built with HTML, CSS, JavaScript, GitHub Pages, and Firebase Realtime Database.
+
+## Quick links
+
+| Link | Purpose |
+| --- | --- |
+| [Visitor Chat — heyHamid](https://tinyurl.com/heyHamid) | Share this short link with visitors. |
+| [Visitor Chat — direct link](https://hamid9000.github.io/meet-hamid/) | Open the chat directly. |
+| [Owner Inbox](https://hamid9000.github.io/meet-hamid/?admin=1) | Owner login, incoming messages, and replies. Requires the configured Firebase admin account. |
+
+## How to use
+
+### For visitors
+
+1. Open the visitor link.
+2. Enter your name or nickname when prompted.
+3. Type your message and tap **Send**.
+4. Return using the same browser and device to read replies and continue the same conversation.
+
+No visitor account registration is required. Your browser automatically gets an anonymous Firebase identity, which keeps your conversation separate from everyone else's.
+
+### For the owner
+
+1. Open the **Owner Inbox** link.
+2. Sign in using the email and password of your configured Firebase admin account.
+3. Select a visitor's conversation to read messages.
+4. Type a reply and tap **Send**.
+5. On mobile, use the **Inbox** button to return to the conversation list.
+
+Each visitor has a unique chat ID. Matching nicknames do not merge conversations. Unread messages are highlighted in the inbox.
+
+### Install the inbox on Android
+
+1. Open the Owner Inbox URL in Chrome on your phone.
+2. Tap the three-dot menu.
+3. Choose **Install app** or **Add to Home screen**, then confirm.
+4. Open the **Hamid Inbox** icon from your home screen.
+
+The inbox is a Progressive Web App (PWA), not a native APK. No Play Store installation is required. Installation options depend on the browser and device.
+
+### Notifications
+
+1. Sign in to the owner inbox.
+2. Tap **Enable notifications** and allow notifications in the browser.
+3. Tap **Test notifications** to check whether a device notification appears.
+4. Keep the owner inbox open and connected for incoming message alerts.
+
+**Important:** Notifications currently require the inbox to be running. They may be delayed or unavailable if the browser or mobile OS suspends it. Closed-app push notifications and Telegram integration are not implemented yet.
+
+## Project files
+
+| File | Purpose |
+| --- | --- |
+| `index.html` | Visitor interface and owner inbox |
+| `style.css` | Responsive layout and design |
+| `app.js` | Authentication, chat, owner inbox, unread status and notifications |
+| `config.js` | Firebase public web app configuration and configured owner ID |
+| `owner.webmanifest` | Installable owner PWA settings |
+| `owner-sw.js` | Service worker and notification-click handling |
+| `owner-icon-192.svg`, `owner-icon-512.svg` | App icons |
+
+Firebase database rules are configured separately in the Firebase project. They restrict access to each visitor's own chat and allow the configured owner to read and reply to conversations.
+
+## Privacy and limits
+
+- The inbox owner can read visitors' messages; the service is not end-to-end encrypted.
+- A visitor's displayed name is self-entered, not a verified identity.
+- Clearing browser data, switching browser profiles or changing devices can create a new visitor identity. Conversation recovery is not available.
+- Never commit passwords, service account keys, Telegram bot tokens or other secrets to this public repository.
+- GitHub Pages and Firebase are used within their free-plan limits; usage must be monitored.
+- Advanced spam prevention and a full production security audit are not included.
+
+## Deployment
+
+The website is published from the `main` branch using GitHub Pages. Changes committed to the website files are deployed automatically once the Pages build completes. The existing visitor short link does not need to change when the website is updated.
