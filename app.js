@@ -181,11 +181,9 @@ function applyAppearance() {
   const wallpaper = ["mint","ocean","sand","rose","plain","slate","sky","forest","lavender","midnight","heart","blush","sunset","peach","starlove"].includes(appearance.wallpaper) ? appearance.wallpaper : 'mint';
   document.documentElement.dataset.theme = theme === 'system' ? (prefersDark.matches ? 'dark' : 'light') : theme;
   const requested=chatWallpaperFor(activeChat);
-  const validWallpapers=Array.from($('wallpaperSelect').options,o=>o.value);
+  const validWallpapers=Array.from($('chatWallpaper').options,o=>o.value).filter(v=>v!=='default');
   document.documentElement.dataset.wallpaper = validWallpapers.includes(requested)?requested:wallpaper;
   $('themeSelect').value = theme;
-  $('wallpaperSelect').value = wallpaper;
-  $('wallpaperPreview').dataset.wallpaper = wallpaper;
 }
 function saveAppearance() { try { localStorage.setItem(settingsKey,JSON.stringify(appearance)); } catch {} applyAppearance(); }
 applyAppearance();
@@ -224,8 +222,7 @@ function syncSend() {
   $('chatAvatar').disabled=disabled||!connected;
   $('chatSubline').textContent=activeChat?((admin&&chats[activeChat]?.blocked)||(!admin&&visitorLocalBlocked())?'Blocked':(connected?'Shared chat':'Connecting…')):'Select a chat';
   $('searchOpen').disabled = !activeChat;
-  $('newChat').hidden = admin;
-  $('visitorMenuOpen').hidden=false; $('visitorMenuOpen').textContent='☰'; $('settingsPin').hidden=false;
+  $('visitorMenuOpen').hidden=false; $('visitorMenuOpen').textContent='☰';
   $('drawerStatus').textContent=connected?'Online':'Offline / connecting';
   $('renameChat').hidden=!activeChat;
   $('renameChat').disabled=disabled||!connected;
@@ -628,11 +625,9 @@ async function sendText(text,clearDraft=true){
  finally{sending=false;syncSend();}
 }
 $('messageForm').addEventListener('submit',event=>{event.preventDefault();void sendText($('message').value);});
-function openSettings(){if(locked)return;$('newChat').hidden=admin;$('settingsLockNow').hidden=!pinRecord;$('settingsDialog').showModal();}
+function openSettings(){openPinSettings();}
 $('settingsOpen').onclick=()=>openAppDrawer();
-$('settingsClose').onclick=()=>$('settingsDialog').close();
 $('themeSelect').onchange=()=>{appearance.theme=$('themeSelect').value;saveAppearance();};
-$('wallpaperSelect').onchange=()=>{appearance.wallpaper=$('wallpaperSelect').value;saveAppearance();};
 $('searchOpen').onclick=()=>fromDialog($('chatMenu'),()=>{$('chatSearchBox').hidden=!$('chatSearchBox').hidden;if(!$('chatSearchBox').hidden)$('chatSearch').focus();else{chatQuery='';$('chatSearch').value='';renderMessages(currentMessages);}});
 $('chatSearch').oninput=()=>{chatQuery=$('chatSearch').value.trim().toLowerCase();renderMessages(currentMessages);};
 $('inboxSearch').oninput=()=>{inboxQuery=$('inboxSearch').value.trim().toLowerCase();renderList();};
@@ -672,11 +667,6 @@ document.addEventListener('pointerdown',event=>{if(!event.target.closest('.compo
 document.addEventListener('keydown',event=>{if(event.key==='Escape')closePickers();});
 $('mediaClose').onclick=()=>$('mediaDialog').close();
 $('mediaInsert').onclick=()=>{const url=safeLink($('mediaUrl').value);if(!url||url.href.length>1000){$('mediaError').textContent='Enter a valid HTTPS link (up to 1000 characters).';return;}if($('message').value.trim()&&!confirm('Replace your draft with this link?'))return;$('message').value=url.href;$('mediaDialog').close();$('message').focus();};
-$('newChat').onclick=async()=>{
-  if(admin||!auth||sending||!confirm('Start a new chat? You will lose access to the old conversation in this browser. Its stored messages will remain with the owner.'))return;
-  $('settingsDialog').close();stopTyping();resetSearch();$('message').value='';visitorLoaded=false;syncSend();empty('Starting new chat…');
-  try{await signOut(auth);}catch(error){info(error.message,true);}
-};
 $('blockChat').onclick=async()=>{
   $('chatMenu').close();
   if(locked||!activeChat)return;
@@ -763,28 +753,13 @@ async function notifyIncoming(chatId){
   if(document.hidden||locked||!document.hasFocus())await showOwnerNotification();
 }
 function saveNotificationPrefs(){try{writeLocal(notificationKey,notificationPrefs);}catch{}}
-function openNotifications(){
-  $('notificationEnabled').checked=notificationPrefs.enabled;
-  $('notificationSound').value=notificationPrefs.sound;
-  $('notificationNote').textContent='Alerts require an open, connected page and browser permission. Sound may require a tap first.';
-  $('notificationDialog').showModal();
-}
-$('notificationClose').onclick=()=>$('notificationDialog').close();
 $('notificationEnabled').onchange=async()=>{
   notificationPrefs.enabled=$('notificationEnabled').checked;saveNotificationPrefs();
-  if(!notificationPrefs.enabled){$('notificationNote').textContent='Notifications are off.';return;}
+  if(!notificationPrefs.enabled){$('chatPreferencesNote').textContent='Notifications are off on this browser.';return;}
   prepareSound();
   let permission='unsupported';
   try{if(typeof Notification!=='undefined')permission=Notification.permission==='granted'?'granted':await Notification.requestPermission();}catch{}
-  $('notificationNote').textContent=permission==='granted'?'Notifications enabled.':'Browser alerts unavailable or blocked; in-page sound can still work.';
-};
-$('notificationSound').onchange=()=>{stopSound();notificationPrefs.sound=$('notificationSound').value;saveNotificationPrefs();prepareSound();};
-$('soundPreview').onclick=async()=>{prepareSound();if(soundContext?.state==='suspended')try{await soundContext.resume();}catch{}const played=playSound();$('notificationNote').textContent=played?'Playing selected sound.':notificationPrefs.sound==='off'?'Silent selected.':'Sound unavailable; tap again.';};
-$('notificationTest').onclick=async()=>{
-  prepareSound();
-  if(soundContext?.state==='suspended')try{await soundContext.resume();}catch{}
-  const sounded=playSound(), sent=await showOwnerNotification(true);
-  $('notificationNote').textContent=(sent?'Test notification sent.':'Browser notification unavailable. ') +(sounded?' Sound played.':notificationPrefs.sound==='off'?' Sound is silent.':' Sound unavailable; tap again.');
+  $('chatPreferencesNote').textContent=permission==='granted'?'Notifications enabled.':'Browser alerts unavailable or blocked; in-page sound can still work.';
 };
 function fromDialog(source,action){if(source.open)source.close();action();}
 function openAppDrawer(){
@@ -800,7 +775,7 @@ $('chatMenuClose').onclick=()=>$('chatMenu').close();
 $('chatMenu').addEventListener('click',e=>{if(e.target===$('chatMenu')){const r=e.target.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)e.target.close();}});
 $('drawerInbox').onclick=()=>fromDialog($('visitorDrawer'),returnToInbox);
 $('chatClear').onclick=()=>fromDialog($('chatMenu'),clearChatHistory);
-$('settingsLockNow').onclick=()=>fromDialog($('settingsDialog'),lockChat);
+$('settingsLockNow').onclick=()=>fromDialog($('pinSettings'),lockChat);
 $('drawerSignOut').onclick=()=>fromDialog($('visitorDrawer'),()=>{if(admin&&auth?.currentUser?.uid===adminUid)signOut(auth).catch(fail);});
 $('drawerClose').onclick=()=>$('visitorDrawer').close();
 $('visitorDrawer').onclick=e=>{if(e.target===$('visitorDrawer')){const b=e.target.getBoundingClientRect();if(e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)e.target.close();}};
@@ -812,6 +787,7 @@ function openChatPreferences(mode='both'){
  $('chatWallpaper').value=selected.wallpaper||'default';
  $('chatTone').value=selected.sound||'default';
  $('chatPreferencesNote').textContent='';
+ $('notificationEnabled').checked=notificationPrefs.enabled;$('chatNotificationToggle').hidden=mode==='wallpaper';
  $('chatWallpaperLabel').hidden=mode==='sound';$('chatWallPreview').hidden=mode==='sound';$('chatToneLabel').hidden=mode==='wallpaper';$('chatTonePreview').hidden=mode==='wallpaper';
  $('chatPreferencesReset').hidden=mode!=='both';
  updateChatLookPreview();
@@ -836,7 +812,7 @@ function saveChatPreferences(reset=false){
  if(locked||!settingsTarget||settingsTarget!==activeChat){$('chatPreferencesNote').textContent='Select this conversation again.';return;}
  const entry={};
  const wallpaper=$('chatWallpaper').value,tone=$('chatTone').value;
- if(!reset&&wallpaper!=='default'&&Array.from($('wallpaperSelect').options,o=>o.value).includes(wallpaper))entry.wallpaper=wallpaper;
+ if(!reset&&wallpaper!=='default'&&Array.from($('chatWallpaper').options,o=>o.value).includes(wallpaper))entry.wallpaper=wallpaper;
  if(!reset&&tone!=='default'&&(tone==='off'||Object.hasOwn(soundLibrary,tone)))entry.sound=tone;
  const next={...conversationPrefs};
  if(Object.keys(entry).length)next[settingsTarget]=entry;else delete next[settingsTarget];
@@ -847,13 +823,11 @@ $('chatPreferencesSave').onclick=()=>saveChatPreferences();
 $('chatPreferencesReset').onclick=()=>saveChatPreferences(true);
 $('drawerSettings').onclick=()=>fromDialog($('visitorDrawer'),openSettings);
 $('drawerAbout').onclick=()=>{const p=$('aboutContent');p.hidden=!p.hidden;$('drawerAbout').setAttribute('aria-expanded',String(!p.hidden));};
-$('settingsNotifications').onclick=()=>fromDialog($('settingsDialog'),openNotifications);
 function openPinSettings(){
  if(locked)return;
- const exists=!!pinRecord;$('oldPinLabel').hidden=!exists;$('oldPin').required=exists;$('pinRemove').hidden=!exists;
+ const exists=!!pinRecord;$('oldPinLabel').hidden=!exists;$('oldPin').required=exists;$('pinRemove').hidden=!exists;$('settingsLockNow').hidden=!exists;
  $('pinSetupForm').reset();$('pinNote').textContent='';$('pinSettings').showModal();
 }
-$('settingsPin').onclick=()=>fromDialog($('settingsDialog'),openPinSettings);
 $('pinClose').onclick=()=>{if(!pinBusy)$('pinSettings').close();};
 function hex(bytes){return Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');}
 async function hashPin(pin,salt){

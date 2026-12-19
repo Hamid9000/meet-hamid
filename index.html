@@ -13,7 +13,7 @@
       document.head.append(manifest);
     }
   </script>
-  <link rel="stylesheet" href="style.css?v=menu-dots12">
+  <link rel="stylesheet" href="style.css?v=pin-only13">
 </head>
 <body>
 <main class="shell">
@@ -99,14 +99,6 @@
     <button id="blockChat" type="button"><span class="action-symbol" aria-hidden="true">⊘</span> <span id="blockActionLabel">Block</span></button>
   </nav>
 </dialog>
-<dialog id="notificationDialog" class="settings-dialog">
-  <div class="dialog-head"><h2>Notifications &amp; sound</h2><button id="notificationClose" class="icon-button" type="button" aria-label="Close">×</button></div>
-  <label class="setting-check"><input id="notificationEnabled" type="checkbox"> Browser notifications</label>
-  <label>Notification sound<select id="notificationSound"><optgroup label="Classic tones"><option value="chime">Chime (default)</option><option value="ping">Soft ping</option><option value="breeze">Breeze</option><option value="bell">Crystal bell</option><option value="sunrise">Sunrise</option></optgroup><optgroup label="Romantic &amp; couple tones"><option value="heartbeat">Heartbeat</option><option value="sweet">Sweet hello</option><option value="together">Together</option><option value="moonlight">Moonlight</option><option value="loveletter">Love letter</option></optgroup><option value="off">Silent</option></select></label>
-  <button id="soundPreview" type="button" class="secondary">▶ Listen to sound</button>
-  <button id="notificationTest" type="button" class="secondary">Test notification &amp; sound</button>
-  <p id="notificationNote" class="dialog-note" role="status">Alerts require an open, connected page and browser permission. Sound may require a tap first.</p>
-</dialog>
 <dialog id="pinSettings" class="settings-dialog">
   <div class="dialog-head"><h2>PIN lock</h2><button id="pinClose" class="icon-button" type="button" aria-label="Close">×</button></div>
   <p class="dialog-note">Locks this browser's chat screen when you return or leave the tab. This is a local privacy lock, not message encryption. Remember your PIN.</p>
@@ -116,6 +108,7 @@
     <label>Confirm PIN<input id="confirmPin" type="password" inputmode="numeric" autocomplete="new-password" required maxlength="6" pattern="[0-9]{4,6}"></label>
     <button id="pinSave" type="submit">Save PIN</button>
     <button id="pinRemove" type="button" class="secondary" hidden>Remove PIN</button>
+    <button id="settingsLockNow" type="button" class="secondary" hidden>Lock now</button>
     <p id="pinNote" role="status" class="dialog-note"></p>
   </form>
 </dialog>
@@ -129,21 +122,12 @@
   <p class="dialog-note">Changes apply only to this conversation on this browser.</p>
   <label id="chatWallpaperLabel">Chat wallpaper<select id="chatWallpaper"><option value="default">Use app default</option><optgroup label="Original wallpapers"><option value="mint">Mint</option><option value="ocean">Ocean</option><option value="sand">Sand</option><option value="rose">Rose</option><option value="plain">Plain</option></optgroup><optgroup label="Classic wallpapers"><option value="slate">Slate waves</option><option value="sky">Cloud sky</option><option value="forest">Forest mist</option><option value="lavender">Lavender</option><option value="midnight">Midnight stars</option></optgroup><optgroup label="Romantic &amp; couple wallpapers"><option value="heart">Little hearts</option><option value="blush">Blush glow</option><option value="sunset">Sunset together</option><option value="peach">Peach bloom</option><option value="starlove">Starlit love</option></optgroup></select></label>
   <div id="chatWallPreview" class="wallpaper-preview" aria-hidden="true"><span>Hello!</span><span>Hey 😊</span></div>
+  <label id="chatNotificationToggle" class="setting-check"><input id="notificationEnabled" type="checkbox"> Enable notifications on this browser</label>
   <label id="chatToneLabel">Notification sound<select id="chatTone"><option value="default">Use app default</option><optgroup label="Classic tones"><option value="chime">Chime</option><option value="ping">Soft ping</option><option value="breeze">Breeze</option><option value="bell">Crystal bell</option><option value="sunrise">Sunrise</option></optgroup><optgroup label="Romantic &amp; couple tones"><option value="heartbeat">Heartbeat</option><option value="sweet">Sweet hello</option><option value="together">Together</option><option value="moonlight">Moonlight</option><option value="loveletter">Love letter</option></optgroup><option value="off">Silent</option></select></label>
   <button id="chatTonePreview" type="button" class="secondary">▶ Listen to sound</button>
   <button id="chatPreferencesSave" type="button">Save chat settings</button>
   <button id="chatPreferencesReset" type="button" class="secondary">Reset to app defaults</button>
   <p id="chatPreferencesNote" class="dialog-note" role="status"></p>
-</dialog>
-<dialog id="settingsDialog" class="settings-dialog">
-  <div class="dialog-head"><h2>Meet Hamid · Settings</h2><button type="button" id="settingsClose" class="icon-button" aria-label="Close settings">×</button></div>
-  
-  <label>Chat wallpaper<select id="wallpaperSelect"><optgroup label="Original wallpapers"><option value="mint">Mint</option><option value="ocean">Ocean</option><option value="sand">Sand</option><option value="rose">Rose</option><option value="plain">Plain</option></optgroup><optgroup label="Classic wallpapers"><option value="slate">Slate waves</option><option value="sky">Cloud sky</option><option value="forest">Forest mist</option><option value="lavender">Lavender</option><option value="midnight">Midnight stars</option></optgroup><optgroup label="Romantic &amp; couple wallpapers"><option value="heart">Little hearts</option><option value="blush">Blush glow</option><option value="sunset">Sunset together</option><option value="peach">Peach bloom</option><option value="starlove">Starlit love</option></optgroup></select></label>
-  <div id="wallpaperPreview" class="wallpaper-preview" aria-hidden="true"><span>Hello!</span><span>Hey 😊</span></div>
-  <button type="button" id="settingsNotifications" class="secondary">Notifications &amp; sound</button>
-  <button type="button" id="settingsPin" class="secondary">PIN lock</button>
-  <button type="button" id="settingsLockNow" class="secondary" hidden>Lock now</button>
-  <button type="button" id="newChat" class="secondary">Start new chat</button>
 </dialog>
 <dialog id="nameDialog" class="settings-dialog name-dialog">
   <div class="dialog-head"><h2 id="nameTitle">Rename chat</h2></div>
@@ -187,6 +171,6 @@
   window.addEventListener('resize', syncChatHeight);
   syncChatHeight();
 </script>
-<script type="module" src="app.js?v=menu-dots12"></script>
+<script type="module" src="app.js?v=pin-only13"></script>
 </body>
 </html>
