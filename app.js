@@ -790,13 +790,15 @@ function fromDialog(source,action){if(source.open)source.close();action();}
 function openAppDrawer(){
  if(locked)return;
  $('drawerSignOut').hidden=!admin||auth?.currentUser?.uid!==adminUid;
+ $('drawerInbox').hidden=!admin||auth?.currentUser?.uid!==adminUid||!activeChat;
  $('aboutRole').textContent=admin?'Your private owner inbox. Messages and attachments are stored online and are not end-to-end encrypted.':'Return in the same browser for replies. Messages and attachments are stored online and are not end-to-end encrypted.';
  if(!$('visitorDrawer').open)$('visitorDrawer').showModal();
 }
 $('visitorMenuOpen').onclick=openAppDrawer;
-$('chatMoreOpen').onclick=()=>{if(locked||!activeChat)return;$('chatMenuTitle').textContent=displayName(activeChat);$('chatInbox').hidden=!admin;$('searchActionLabel').textContent=$('chatSearchBox').hidden?'Search messages':'Close search';$('chatMenu').showModal();};
+$('chatMoreOpen').onclick=()=>{if(locked||!activeChat)return;$('searchActionLabel').textContent=$('chatSearchBox').hidden?'Search messages':'Close search';$('chatMenu').showModal();};
 $('chatMenuClose').onclick=()=>$('chatMenu').close();
-$('chatInbox').onclick=()=>fromDialog($('chatMenu'),returnToInbox);
+$('chatMenu').addEventListener('click',e=>{if(e.target===$('chatMenu')){const r=e.target.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)e.target.close();}});
+$('drawerInbox').onclick=()=>fromDialog($('visitorDrawer'),returnToInbox);
 $('chatClear').onclick=()=>fromDialog($('chatMenu'),clearChatHistory);
 $('settingsLockNow').onclick=()=>fromDialog($('settingsDialog'),lockChat);
 $('drawerSignOut').onclick=()=>fromDialog($('visitorDrawer'),()=>{if(admin&&auth?.currentUser?.uid===adminUid)signOut(auth).catch(fail);});
