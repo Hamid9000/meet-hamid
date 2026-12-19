@@ -43,8 +43,8 @@ The inbox is a Progressive Web App (PWA), not a native APK. No Play Store instal
 ### Notifications
 
 1. Sign in to the owner inbox.
-2. Tap **Enable notifications** and allow notifications in the browser.
-3. Tap **Test notifications** to check whether a device notification appears.
+2. Open ☰ → Settings → Notifications & sound, enable browser notifications and allow notifications in the browser.
+3. Tap **Test notification & sound** to check whether a device notification appears.
 4. Keep the owner inbox open and connected for incoming message alerts.
 
 **Important:** Notifications currently require the inbox to be running. They may be delayed or unavailable if the browser or mobile OS suspends it. Closed-app web push is not implemented. The optional [Telegram notification bridge](telegram/README.md) uses a private Apps Script project to send periodic notifications.

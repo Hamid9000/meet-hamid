@@ -13,7 +13,7 @@
       document.head.append(manifest);
     }
   </script>
-  <link rel="stylesheet" href="style.css?v=left-menu5">
+  <link rel="stylesheet" href="style.css?v=clean-inbox6">
 </head>
 <body>
 <main class="shell">
@@ -36,8 +36,7 @@
   </section>
   <section id="workspace" hidden class="workspace">
     <aside id="sidebar" hidden>
-      <div class="sidehead"><h2>Meet Hamid <span id="inboxCount" class="inbox-count" hidden></span></h2><button id="signOut" class="secondary">Sign out</button></div>
-      <button id="enableNotifications" class="secondary notifications" hidden>Enable notifications while open</button>
+      <div class="sidehead"><h2>Inbox <span id="inboxCount" class="inbox-count" hidden></span></h2></div>
       <label class="search-inbox"><input id="inboxSearch" type="search" placeholder="Search conversations" aria-label="Search conversations"></label>
       <div id="conversations" aria-label="Conversations"></div>
     </aside>
@@ -172,6 +171,6 @@
   window.addEventListener('resize', syncChatHeight);
   syncChatHeight();
 </script>
-<script type="module" src="app.js?v=left-menu5"></script>
+<script type="module" src="app.js?v=clean-inbox6"></script>
 </body>
 </html>

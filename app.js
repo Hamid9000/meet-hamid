@@ -444,8 +444,6 @@ async function start() {
       $('chatTitle').textContent = 'Your inbox';
       $('chatHint').hidden = false;
       $('chatHint').textContent = 'Select a conversation.';
-      $('enableNotifications').hidden = false;
-      $('enableNotifications').textContent = 'Notifications & sound';
       info('Notifications only work on supported browsers while this inbox is open.');
       unsubscribe = onValue(ref(db, 'chats'), receiveChats, fail);
       void refreshList(true);
@@ -491,8 +489,6 @@ $('loginForm').addEventListener('submit', async event => {
   } catch (error) { fail(error); }
   finally { button.disabled = false; }
 });
-$('signOut').onclick = () => signOut(auth).catch(fail);
-$('enableNotifications').onclick = openNotifications;
 $('backToInbox').onclick = () => {
   if(!admin)return;
   stopTyping();activeChat = null;$('typingStatus').hidden=true;
@@ -750,7 +746,7 @@ function openAppDrawer(){
  if(!$('visitorDrawer').open)$('visitorDrawer').showModal();
 }
 $('visitorMenuOpen').onclick=openAppDrawer;
-$('drawerSignOut').onclick=()=>fromDialog($('visitorDrawer'),()=>{if(admin&&auth?.currentUser?.uid===adminUid)$('signOut').click();});
+$('drawerSignOut').onclick=()=>fromDialog($('visitorDrawer'),()=>{if(admin&&auth?.currentUser?.uid===adminUid)signOut(auth).catch(fail);});
 $('drawerClose').onclick=()=>$('visitorDrawer').close();
 $('visitorDrawer').onclick=e=>{if(e.target===$('visitorDrawer')){const b=e.target.getBoundingClientRect();if(e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)e.target.close();}};
 $('drawerSettings').onclick=()=>fromDialog($('visitorDrawer'),openSettings);
