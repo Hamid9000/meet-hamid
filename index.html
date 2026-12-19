@@ -13,12 +13,12 @@
       document.head.append(manifest);
     }
   </script>
-  <link rel="stylesheet" href="style.css?v=media1">
+  <link rel="stylesheet" href="style.css?v=chat2">
 </head>
 <body>
 <main class="shell">
   <header class="top">
-    <div class="mark" aria-hidden="true">C</div>
+    <div class="mark" aria-hidden="true">H</div>
     <div class="brand"><strong>Meet Hamid</strong><span id="subtitle">Private messages</span></div>
     <span class="status" id="status" role="status">Connecting…</span>
     <button id="settingsOpen" class="icon-button" type="button" aria-label="Appearance and chat settings" title="Settings">⚙</button>
@@ -42,19 +42,36 @@
     </aside>
     <section class="chat" aria-label="Chat">
       <div class="chathead">
-        <button id="backToInbox" class="secondary back-to-inbox" type="button">← Inbox</button>
-        <div class="chat-heading"><h1 id="chatTitle">Say hello.</h1><div class="chat-tools"><button id="searchOpen" type="button" class="icon-button" aria-label="Find messages" title="Find messages">⌕</button><button id="blockChat" type="button" class="secondary" hidden>Block</button></div></div>
+        <div class="chat-heading"><button id="backToInbox" class="icon-button back-to-inbox" type="button" aria-label="Back to inbox" title="Back to inbox">‹</button><span class="chat-avatar" id="chatAvatar" aria-hidden="true">H</span><div class="chat-identity"><h1 id="chatTitle">Say hello.</h1><span id="chatSubline">Chat with Hamid</span></div><div class="chat-tools"><button id="searchOpen" type="button" class="icon-button" aria-label="Find messages" title="Find messages"><span class="search-glyph"></span></button><button id="blockChat" type="button" class="secondary" hidden>Block</button><button id="chatSettings" type="button" class="icon-button" aria-label="Chat settings" title="Chat settings">⋮</button></div></div>
         <label id="chatSearchBox" hidden class="chat-search"><input id="chatSearch" type="search" placeholder="Search messages" aria-label="Search messages"></label>
         <p id="chatHint">No sign-up needed. Return in the same browser to see replies.</p>
         <label id="visitorNameField" class="visitor-name" hidden>Your name or nickname<input id="visitorName" type="text" maxlength="60" autocomplete="nickname" placeholder="Enter name"></label>
       </div>
       <div id="messages" class="messages" role="log" aria-live="polite"></div>
-      <div id="emojiPanel" class="emoji-panel" hidden aria-label="Emoji picker"></div>
+      <div class="composer-zone">
+      <section id="emojiPanel" class="emoji-panel" hidden aria-label="Emoji picker">
+        <div class="picker-head"><strong>Emoji</strong><button type="button" class="icon-button" id="emojiClose" aria-label="Close emoji picker">×</button></div>
+        <div id="emojiCategories" class="emoji-categories" aria-label="Emoji categories"></div>
+        <input id="emojiSearch" type="search" placeholder="Search emoji" aria-label="Search emoji">
+        <div id="emojiGrid" class="emoji-grid"></div>
+        <div class="picker-bottom"><button type="button" class="secondary" id="emojiGif">GIF link or upload</button></div>
+      </section>
+      <div id="attachMenu" class="attach-menu" hidden aria-label="Attachments">
+        <button type="button" data-accept="application/pdf,.txt,.docx,.xlsx,.pptx"><span class="menu-icon doc">▤</span>Document</button>
+        <button type="button" data-accept="image/jpeg,image/png,image/webp,image/gif"><span class="menu-icon photo">▧</span>Photos &amp; GIFs</button>
+        <button type="button" id="cameraAttach"><span class="menu-icon camera">◉</span>Camera</button>
+        <button type="button" data-accept="audio/*"><span class="menu-icon audio">♫</span>Audio file</button>
+        <button type="button" id="voiceAttach"><span class="menu-icon voice">♩</span>Voice message</button>
+        <button type="button" id="linkAttach"><span class="menu-icon link">↗</span>GIF or file link</button>
+      </div>
+      <input id="quickFile" type="file" class="visually-hidden" tabindex="-1" aria-hidden="true">
+      <input id="cameraFile" type="file" accept="image/*" capture="environment" class="visually-hidden" tabindex="-1" aria-hidden="true">
       <form id="messageForm" class="compose">
-        <div class="compose-tools"><button type="button" class="icon-button emoji-toggle" id="emojiOpen" title="Emoji" aria-label="Open emoji picker">☺</button><button type="button" class="icon-button media-toggle" id="gifOpen" title="Share media or link" aria-label="Share media or link">＋</button></div>
-        <textarea id="message" placeholder="Write a message…" aria-label="Message" rows="2" maxlength="1000" required></textarea>
-        <button id="send" type="submit" disabled>Send</button>
+        <div class="compose-tools"><button type="button" class="icon-button media-toggle" id="gifOpen" title="Attachments" aria-label="Attachments" aria-expanded="false"><span class="clip-glyph"></span></button><button type="button" class="icon-button emoji-toggle" id="emojiOpen" title="Emoji" aria-label="Open emoji picker" aria-expanded="false">☺</button></div>
+        <textarea id="message" placeholder="Type a message" aria-label="Message" rows="1" maxlength="1000" required></textarea>
+        <button type="button" id="voiceOpen" class="icon-button" title="Record voice" aria-label="Record voice"><span class="mic-glyph"></span></button><button id="send" type="submit" disabled aria-label="Send message" title="Send message">➤</button>
       </form>
+      </div>
       <p id="info" class="info" role="status">Messages are stored online and are visible to you and the inbox owner. Avoid sharing sensitive information.</p>
     </section>
   </section>
@@ -95,6 +112,6 @@
   window.addEventListener('resize', syncChatHeight);
   syncChatHeight();
 </script>
-<script type="module" src="app.js?v=media1"></script>
+<script type="module" src="app.js?v=chat2"></script>
 </body>
 </html>

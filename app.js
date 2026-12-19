@@ -79,7 +79,15 @@ async function notifyOwner() { if (document.hidden) await showOwnerNotification(
 let chats = {}, received = new Set(), unread = new Map(), initialized = false;
 let visitorName = '', visitorLoaded = false, visitorBlocked = false;
 let currentMessages = {}, chatQuery = '', inboxQuery = '';
-const emojis = ['😀','😊','😂','🥰','😍','😎','🤔','😅','😢','😭','😴','😮','😬','🙃','😉','🤗','👍','👎','👏','🙏','🤝','👋','❤️','💙','💕','💖','🔥','✨','🎉','🎂','💐','🌹','🌸','🌙','☀️','✅','💯','🙌','🥳','😇','💬','🫶','🫂','🤍','☕','🎵','📸','🎁'];
+const emojiGroups = [
+ {name:'Smileys',icon:'😀',items:'😀 grin happy|😃 smile|😄 laugh|😁 grin|😆 laugh|😅 sweat|😂 tears laugh|🤣 rolling laugh|😊 blush smile|🙂 smile|🙃 upside down|😉 wink|😍 heart eyes love|🥰 love|😘 kiss|😗 kiss|😋 yummy|😛 tongue|😜 wink tongue|🤪 silly|🤔 think|🫢 surprise|🤭 giggle|😎 cool|🤓 nerd|🥳 party|😇 angel|😴 sleep|🥱 yawn|😐 neutral|😑 expressionless|🙄 eye roll|😬 grimace|😮 surprise|😱 scream|😢 sad|😭 cry|🥺 pleading|😡 angry|🤯 mind blown'},
+ {name:'People',icon:'👋',items:'👋 wave hello|✋ hand|🤚 hand|👌 okay|✌️ peace|🤞 fingers crossed|🤟 love|🤙 call|👍 thumbs up yes|👎 thumbs down no|👏 clap|🙌 celebrate|🫶 heart hands|🤝 handshake|🙏 pray thanks|💪 strong|🫂 hug|🧑 person|👩 woman|👨 man'},
+ {name:'Nature',icon:'🌿',items:'🐶 dog|🐱 cat|🐭 mouse|🐰 rabbit|🦊 fox|🐻 bear|🐼 panda|🦋 butterfly|🐝 bee|🌹 rose|🌷 tulip|🌸 flower|🌻 sunflower|🌿 leaf|🌳 tree|🌴 palm|☀️ sun|🌙 moon|⭐ star|🌈 rainbow|🌧️ rain|🔥 fire|🌊 wave'},
+ {name:'Food',icon:'☕',items:'☕ coffee tea|🍵 tea|🥤 drink|🍕 pizza|🍔 burger|🍟 fries|🍜 noodles|🍚 rice|🍛 curry|🥗 salad|🍎 apple|🍌 banana|🍓 strawberry|🍇 grapes|🍉 watermelon|🍰 cake|🎂 birthday|🍫 chocolate|🍦 ice cream'},
+ {name:'Activities',icon:'⚽',items:'⚽ football|🏏 cricket|🏀 basketball|🎾 tennis|🏸 badminton|🎮 game|🎲 dice|🎯 target|🏆 trophy|🥇 gold medal|🎨 art|🎵 music|🎧 headphones|🎬 movie|🎉 celebration|🎁 gift'},
+ {name:'Travel',icon:'🚗',items:'🚗 car|🚕 taxi|🚌 bus|🚆 train|✈️ plane|🚀 rocket|🚲 cycle|🏍️ motorcycle|🚤 boat|🏠 home|🏢 office|🏖️ beach|⛰️ mountain|🗺️ map|📍 location'},
+ {name:'Symbols',icon:'💜',items:'❤️ red heart love|💜 purple heart|💙 blue heart|💚 green heart|🤍 white heart|🖤 black heart|💕 hearts|💖 sparkling heart|💔 broken heart|✨ sparkle|✅ check|❌ cross|💯 hundred|⚠️ warning|❓ question|❗ exclamation|💬 chat|📌 pin|📎 attachment|📸 camera|🔔 bell|💡 idea|🎶 music|🕊️ peace'}
+];
 const settingsKey = 'meet-hamid-appearance-v1';
 let appearance = {theme:'system',wallpaper:'mint'};
 try { appearance = {...appearance,...JSON.parse(localStorage.getItem(settingsKey)||'{}')}; } catch {}
@@ -97,7 +105,7 @@ applyAppearance();
 prefersDark.addEventListener?.('change',applyAppearance);
 function safeLink(text) { try { const url=new URL(text.trim()); return url.protocol==='https:' && !url.username && !url.password ? url : null; } catch { return null; } }
 function isGif(url) { return !!url && (/^media\d*\.giphy\.com$/.test(url.hostname) || url.hostname==='i.giphy.com' || url.hostname==='media.tenor.com') && /\.gif$/i.test(url.pathname); }
-function resetSearch() { chatQuery=''; $('chatSearch').value=''; $('chatSearchBox').hidden=true; $('emojiPanel').hidden=true; }
+function resetSearch() { chatQuery=''; $('chatSearch').value=''; $('chatSearchBox').hidden=true; closePickers(); }
 const readStorageKey = 'meet-hamid-owner-read-v1';
 let readMarkers = {};
 try { readMarkers = JSON.parse(localStorage.getItem(readStorageKey) || '{}') || {}; } catch {}
@@ -119,16 +127,26 @@ function syncSend() {
   $('message').disabled = disabled;
   $('emojiOpen').disabled = disabled;
   $('gifOpen').disabled = disabled || !connected || sending;
+  $('voiceOpen').disabled = disabled || !connected || sending;
+  if (disabled || sending) closePickers();
+  const name=admin?(activeChat?displayName(activeChat):'Inbox'):(visitorName||'Hamid');
+  $('chatAvatar').textContent=initials(name);
+  $('chatSubline').textContent=admin?(activeChat?(chats[activeChat]?.blocked?'Blocked':'Private conversation'):'Select a chat'):(visitorName?'Chat with Hamid':'Private chat with Hamid');
   $('searchOpen').disabled = !activeChat;
   $('newChat').hidden = admin;
   $('blockChat').hidden = !admin || !activeChat;
   if (admin && activeChat) $('blockChat').textContent = chats[activeChat]?.blocked === true ? 'Unblock' : 'Block';
 }
+function initials(name) { return String(name||'H').trim().split(/\s+/).slice(0,2).map(s=>Array.from(s)[0]||'').join('').toUpperCase() || 'H'; }
 function empty(text) {
   const p = document.createElement('p');
   p.className = 'empty';
   p.textContent = text;
-  $('messages').replaceChildren(p);
+  if(!activeChat||chatQuery){$('messages').replaceChildren(p);return;}
+  const card=document.createElement('div');card.className='welcome-card';
+  const avatar=document.createElement('div');avatar.className='welcome-avatar';avatar.textContent=initials(admin?displayName(activeChat):'Hamid');
+  const heading=document.createElement('strong');heading.textContent=admin?displayName(activeChat):'Hamid';
+  card.append(avatar,heading,p);$('messages').replaceChildren(card);
 }
 function renderMessages(messages) {
   currentMessages = messages || {};
@@ -140,10 +158,14 @@ function renderMessages(messages) {
   }
   const area = $('messages');
   const fragment = document.createDocumentFragment();
+  let previousDay='';
   for (const [messageId, message] of items) {
+    const day=new Date(message.createdAt).toLocaleDateString();
+    if(day!==previousDay){const divider=document.createElement('div');divider.className='date-chip';divider.textContent=day===new Date().toLocaleDateString()?'Today':new Date(message.createdAt).toLocaleDateString([], {day:'numeric',month:'short',year:'numeric'});fragment.append(divider);previousDay=day;}
     const bubble = document.createElement('div');
     bubble.className = 'bubble' + (message.sender === (admin ? 'admin' : 'visitor') ? ' mine' : '');
-    const body = document.createElement('p');
+    const body = document.createElement('div');
+    body.className='bubble-body';
     const attachment = parseAttachment(message.text);
     const url = safeLink(message.text);
     if (attachment) renderAttachment(body,attachment,activeChat);
@@ -162,7 +184,7 @@ function renderMessages(messages) {
     time.className = 'time';
     const date = new Date(message.createdAt);
     time.dateTime = date.toISOString();
-    time.textContent = date.toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+    time.textContent = date.toLocaleString([], {hour:'numeric',minute:'2-digit'});
     const meta=document.createElement('div');meta.className='message-meta';
     const more=document.createElement('button');more.className='message-more';more.type='button';more.textContent='⋯';more.setAttribute('aria-label','Message actions');
     const menu=document.createElement('div');menu.className='message-actions';menu.hidden=true;
@@ -254,7 +276,13 @@ function renderList() {
     if (unread.has(id)) button.classList.add('has-unread');
     const preview = document.createElement('span');
     preview.textContent = friendlyText(lastMessage(chat)?.text) || 'No messages';
-    button.append(title, preview, detail);
+    const avatar=document.createElement('span');avatar.className='inbox-avatar';avatar.textContent=initials(displayName(id));
+    const copy=document.createElement('span');copy.className='conversation-copy';copy.append(title,preview);
+    if(chat.blocked===true){const blocked=document.createElement('span');blocked.className='blocked-label';blocked.textContent='Blocked';copy.append(blocked);}
+    const right=document.createElement('span');right.className='conversation-right';
+    const recent=lastMessage(chat);if(recent){const time=document.createElement('span');time.textContent=new Date(recent.createdAt).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});right.append(time);}
+    if(unread.has(id)){const badge=document.createElement('span');badge.className='unread-badge';badge.textContent=unread.get(id);right.append(badge);}
+    button.title=detail.textContent;button.append(avatar,copy,right);
     button.onclick = () => selectChat(id);
     list.append(button);
   }
@@ -490,13 +518,43 @@ $('wallpaperSelect').onchange=()=>{appearance.wallpaper=$('wallpaperSelect').val
 $('searchOpen').onclick=()=>{$('chatSearchBox').hidden=!$('chatSearchBox').hidden;if(!$('chatSearchBox').hidden)$('chatSearch').focus();else{chatQuery='';$('chatSearch').value='';renderMessages(currentMessages);}};
 $('chatSearch').oninput=()=>{chatQuery=$('chatSearch').value.trim().toLowerCase();renderMessages(currentMessages);};
 $('inboxSearch').oninput=()=>{inboxQuery=$('inboxSearch').value.trim().toLowerCase();renderList();};
-$('emojiOpen').onclick=()=>{$('emojiPanel').hidden=!$('emojiPanel').hidden;};
-for (const emoji of emojis) {
-  const btn=document.createElement('button');btn.type='button';btn.textContent=emoji;btn.setAttribute('aria-label','Insert '+emoji);
-  btn.onclick=()=>{const box=$('message');const text=box.value;const start=box.selectionStart,end=box.selectionEnd;if(text.length+emoji.length-(end-start)<=1000){box.setRangeText(emoji,start,end,'end');box.focus();}$('emojiPanel').hidden=true;};
-  $('emojiPanel').append(btn);
+let activeEmojiGroup=0;
+function closePickers(){ $('emojiPanel').hidden=true;$('attachMenu').hidden=true;$('gifOpen').setAttribute('aria-expanded','false');$('emojiOpen').setAttribute('aria-expanded','false'); }
+function togglePicker(id,button){const wasOpen=!$(id).hidden;closePickers();if(!wasOpen){$(id).hidden=false;$(button).setAttribute('aria-expanded','true');}}
+function drawEmojis(){
+ const query=$('emojiSearch').value.trim().toLowerCase();
+ const groups=query?emojiGroups:[emojiGroups[activeEmojiGroup]];
+ $('emojiGrid').replaceChildren();
+ for(const group of groups){
+  const entries=group.items.split('|').filter(item=>!query||item.toLowerCase().includes(query));if(!entries.length)continue;
+  const heading=document.createElement('h3');heading.textContent=group.name;$('emojiGrid').append(heading);
+  const grid=document.createElement('div');grid.className='emoji-items';
+  for(const entry of entries){const [emoji,...words]=entry.split(' ');const btn=document.createElement('button');btn.type='button';btn.textContent=emoji;btn.title=words.join(' ');btn.setAttribute('aria-label',words.join(' '));
+   btn.onclick=()=>{const box=$('message');const start=box.selectionStart,end=box.selectionEnd;if(box.value.length+emoji.length-(end-start)<=1000){box.setRangeText(emoji,start,end,'end');box.focus();}closePickers();};grid.append(btn);}
+  $('emojiGrid').append(grid);
+ }
+ if(!$('emojiGrid').children.length){const p=document.createElement('p');p.textContent='No matching emoji.';$('emojiGrid').append(p);}
+ document.querySelectorAll('#emojiCategories button').forEach((button,index)=>button.setAttribute('aria-pressed',String(!query&&index===activeEmojiGroup)));
 }
-$('gifOpen').onclick=()=>{$('mediaError').textContent='';$('mediaUrl').value='';$('mediaDialog').showModal();};
+for(const [index,group] of emojiGroups.entries()){
+ const button=document.createElement('button');button.type='button';button.textContent=group.icon;button.title=group.name;button.setAttribute('aria-label',group.name);
+ button.onclick=()=>{activeEmojiGroup=index;$('emojiSearch').value='';drawEmojis();};$('emojiCategories').append(button);
+}
+$('emojiSearch').oninput=drawEmojis;
+$('emojiOpen').onclick=()=>{togglePicker('emojiPanel','emojiOpen');if(!$('emojiPanel').hidden)drawEmojis();};
+$('emojiClose').onclick=closePickers;
+$('emojiGif').onclick=()=>openMedia(false);
+$('gifOpen').onclick=()=>togglePicker('attachMenu','gifOpen');
+document.querySelectorAll('#attachMenu [data-accept]').forEach(button=>button.onclick=()=>{closePickers();$('quickFile').accept=button.dataset.accept;$('quickFile').click();});
+$('cameraAttach').onclick=()=>{closePickers();$('cameraFile').click();};
+for(const id of ['quickFile','cameraFile'])$(id).onchange=()=>{const file=$(id).files[0];$(id).value='';if(file)void uploadAttachment(file);};
+function openMedia(voice){closePickers();$('mediaError').textContent='';$('mediaUrl').value='';$('mediaDialog').showModal();if(voice)$('recordVoice').click();}
+$('linkAttach').onclick=()=>openMedia(false);
+$('voiceAttach').onclick=()=>openMedia(true);
+$('voiceOpen').onclick=()=>openMedia(true);
+$('chatSettings').onclick=()=>$('settingsOpen').click();
+document.addEventListener('pointerdown',event=>{if(!event.target.closest('.composer-zone'))closePickers();});
+document.addEventListener('keydown',event=>{if(event.key==='Escape')closePickers();});
 $('mediaClose').onclick=()=>$('mediaDialog').close();
 $('mediaInsert').onclick=()=>{const url=safeLink($('mediaUrl').value);if(!url||url.href.length>1000){$('mediaError').textContent='Enter a valid HTTPS link (up to 1000 characters).';return;}if($('message').value.trim()&&!confirm('Replace your draft with this link?'))return;$('message').value=url.href;$('mediaDialog').close();$('message').focus();};
 $('newChat').onclick=async()=>{

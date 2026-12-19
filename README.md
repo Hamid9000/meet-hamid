@@ -52,12 +52,12 @@ The inbox is a Progressive Web App (PWA), not a native APK. No Play Store instal
 ## Chat features
 
 - Switch between Light, Dark and System themes and five local chat wallpapers using the Settings button.
-- Use the emoji picker to insert emoji. Use + to share HTTPS links, including direct GIF links from supported Giphy/Tenor hosts. The recipient chooses whether to load a GIF; external media requests go to that provider.
+- Use the searchable, categorized emoji picker to insert emoji. Use the paperclip attachment menu to choose documents, photos/GIFs, camera, audio files, voice messages or HTTPS links, including direct GIF links from supported Giphy/Tenor hosts. The recipient chooses whether to load a GIF; external media requests go to that provider.
 - Search a conversation using the search button; the owner can search the Inbox by visitor name, ID or last message.
 - Use a message's action menu to copy it, or delete a message you sent.
 - The owner can block or unblock a conversation. Blocking prevents that anonymous chat ID from sending new messages, not a person from creating another identity.
 - A visitor can start a new chat from Settings. Confirm carefully: the old anonymous identity becomes inaccessible from that browser, and the original messages remain with the owner.
-- Tap **+** to upload photos, GIFs, PDFs, TXT, DOCX, XLSX, PPTX and supported audio. Tap Record voice to record up to 45 seconds, preview, and send. The recipient can open or download the attachment. Maximum 5 MiB per file, 20 MiB per conversation, 200 MiB across the project, and 5 uploads per minute per conversation. Existing HTTPS links still work.
+- Tap the paperclip to upload photos, GIFs, PDFs, TXT, DOCX, XLSX, PPTX and supported audio. Tap Record voice to record up to 45 seconds, preview, and send. The recipient can open or download the attachment. Maximum 5 MiB per file, 20 MiB per conversation, 200 MiB across the project, and 5 uploads per minute per conversation. Existing HTTPS links still work.
 
 ## Project files
 
