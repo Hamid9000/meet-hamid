@@ -11,6 +11,20 @@ import { firebaseConfig, adminUid } from './config.js';
 const $ = id => document.getElementById(id);
 const admin = new URLSearchParams(location.search).get('admin') === '1';
 let auth, db, uid, activeChat, unsubscribe, connected = false, sending = false;
+let notificationRegistration;
+async function registerOwnerApp() {
+  if (admin && 'serviceWorker' in navigator) {
+    try { notificationRegistration = await navigator.serviceWorker.register('./owner-sw.js'); } catch (error) { console.warn('App registration:', error); }
+  }
+}
+async function notifyOwner() {
+  if (!document.hidden || typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
+  try {
+    if (notificationRegistration?.active) {
+      await notificationRegistration.showNotification('Meet Hamid — New message', {body:'A visitor sent a message.', icon:'./owner-icon-192.svg', tag:'meet-hamid-inbox', data:{url:'./?admin=1'}});
+    } else { new Notification('Meet Hamid — New message', {body:'A visitor sent a message.'}); }
+  } catch (error) { console.warn('Notification:', error); }
+}
 let chats = {}, received = new Set(), unread = new Set(), initialized = false;
 const privacy = 'Messages are stored online and are visible to you and the inbox owner. Avoid sharing sensitive information.';
 const sorted = value => Object.entries(value || {}).sort((a, b) =>
@@ -72,6 +86,7 @@ function selectChat(id) {
   syncSend();
 }
 function renderList() {
+  document.title = (unread.size ? '(' + unread.size + ') ' : '') + 'Meet Hamid — Inbox';
   const list = $('conversations');
   list.replaceChildren();
   const ordered = Object.entries(chats).sort((a,b) =>
@@ -102,9 +117,7 @@ function receiveChats(snapshot) {
       const identifier = id + '/' + key;
       if (initialized && !received.has(identifier) && message.sender === 'visitor') {
         if (id !== activeChat || document.hidden) unread.add(id);
-        if (typeof Notification !== 'undefined' && Notification.permission === 'granted' && document.hidden) {
-          try { new Notification('Connect — New message', { body: 'A visitor sent a message.' }); } catch {}
-        }
+        void notifyOwner();
       }
       received.add(identifier);
     }
@@ -122,6 +135,7 @@ async function start() {
       !adminUid || adminUid.startsWith('PASTE')) {
     throw new Error('Setup required: edit config.js and publish your Firebase database rules before opening this page.');
   }
+  void registerOwnerApp();
   const app = initializeApp(firebaseConfig, admin ? 'connect-owner' : 'connect-visitor');
   auth = getAuth(app);
   db = getDatabase(app);

@@ -4,14 +4,22 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#f4f5f7">
-  <title>Connect — Private messages</title>
+  <title>Meet Hamid — Private messages</title>
+  <script>
+    if (new URLSearchParams(location.search).get("admin") === "1") {
+      const manifest = document.createElement("link");
+      manifest.rel = "manifest";
+      manifest.href = "./owner.webmanifest";
+      document.head.append(manifest);
+    }
+  </script>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <main class="shell">
   <header class="top">
     <div class="mark" aria-hidden="true">C</div>
-    <div class="brand"><strong>Connect</strong><span id="subtitle">Private messages</span></div>
+    <div class="brand"><strong>Meet Hamid</strong><span id="subtitle">Private messages</span></div>
     <span class="status" id="status" role="status">Connecting…</span>
   </header>
   <section id="setup" hidden class="error" role="alert"></section>
