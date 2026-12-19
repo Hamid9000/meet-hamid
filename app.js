@@ -216,7 +216,7 @@ function syncSend() {
   $('chatSubline').textContent=activeChat?(admin&&chats[activeChat]?.blocked?'Blocked':(connected?'Shared chat':'Connecting…')):'Select a chat';
   $('searchOpen').disabled = !activeChat;
   $('newChat').hidden = admin;
-  $('visitorMenuOpen').hidden=admin; $('chatSettings').hidden=!admin; $('settingsPin').hidden=false;
+  $('visitorMenuOpen').hidden=false; $('settingsPin').hidden=false;
   $('clearHistory').disabled=!activeChat; $('drawerClear').disabled=!activeChat; $('drawerStatus').textContent=connected?'Online':'Offline / connecting';
   $('renameChat').hidden=!activeChat;
   $('renameChat').disabled=disabled||!connected;
@@ -631,7 +631,6 @@ function openMedia(voice){closePickers();$('mediaError').textContent='';$('media
 $('linkAttach').onclick=()=>openMedia(false);
 $('voiceAttach').onclick=()=>openMedia(true);
 $('voiceOpen').onclick=()=>openMedia(true);
-$('chatSettings').onclick=()=>openAppDrawer();
 document.addEventListener('pointerdown',event=>{if(!event.target.closest('.composer-zone'))closePickers();});
 document.addEventListener('keydown',event=>{if(event.key==='Escape')closePickers();});
 $('mediaClose').onclick=()=>$('mediaDialog').close();
