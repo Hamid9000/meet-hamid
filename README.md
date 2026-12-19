@@ -47,7 +47,17 @@ The inbox is a Progressive Web App (PWA), not a native APK. No Play Store instal
 3. Tap **Test notifications** to check whether a device notification appears.
 4. Keep the owner inbox open and connected for incoming message alerts.
 
-**Important:** Notifications currently require the inbox to be running. They may be delayed or unavailable if the browser or mobile OS suspends it. Closed-app push notifications and Telegram integration are not implemented yet.
+**Important:** Notifications currently require the inbox to be running. They may be delayed or unavailable if the browser or mobile OS suspends it. Closed-app web push is not implemented. The optional [Telegram notification bridge](telegram/README.md) uses a private Apps Script project to send periodic notifications.
+
+## Chat features
+
+- Switch between Light, Dark and System themes and five local chat wallpapers using the Settings button.
+- Use the emoji picker to insert emoji. Use + to share HTTPS links, including direct GIF links from supported Giphy/Tenor hosts. The recipient chooses whether to load a GIF; external media requests go to that provider.
+- Search a conversation using the search button; the owner can search the Inbox by visitor name, ID or last message.
+- Use a message's action menu to copy it, or delete a message you sent.
+- The owner can block or unblock a conversation. Blocking prevents that anonymous chat ID from sending new messages, not a person from creating another identity.
+- A visitor can start a new chat from Settings. Confirm carefully: the old anonymous identity becomes inaccessible from that browser, and the original messages remain with the owner.
+- Existing hosted file links can be shared. Direct file uploads and voice recording are not enabled.
 
 ## Project files
 

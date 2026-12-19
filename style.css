@@ -126,3 +126,41 @@
   .chathead h1 { font-size: 17px; }
   .info { font-size: 10px; }
 }
+
+/* Chat tools and local appearance settings */
+.icon-button{background:transparent;color:#156451;border:1px solid transparent;font-size:22px;line-height:1;padding:7px;width:40px;height:40px;min-width:40px;border-radius:12px;display:inline-grid;place-items:center}
+.icon-button:hover:not(:disabled){background:#e7f0eb;color:#156451}.chat-heading{display:flex;justify-content:space-between;align-items:center;gap:10px}.chat-heading h1{min-width:0;flex:1}.chat-tools{display:flex;align-items:center;gap:5px;flex-shrink:0}
+.search-inbox{display:block;padding:0 12px 12px}.search-inbox input,.chat-search input{padding:9px 10px;font-size:14px;min-height:39px}.chat-search{display:block;margin-top:8px}
+.compose-tools{display:flex;align-items:center;gap:2px;flex-shrink:0}.compose-tools .icon-button{font-size:23px}.compose textarea{min-width:0}
+.emoji-panel{flex-shrink:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(40px,1fr));gap:4px;padding:8px 12px;background:#fff;border-top:1px solid #dce4df;max-height:170px;overflow:auto}.emoji-panel button{background:none;color:inherit;font-size:23px;padding:6px;border-radius:8px}.emoji-panel button:hover{background:#e7f0eb}
+.settings-dialog{border:1px solid #dce4df;border-radius:18px;padding:20px;background:#fff;color:#202b2b;width:min(92vw,400px);max-height:85dvh;overflow:auto;box-shadow:0 15px 60px #0003}.settings-dialog::backdrop{background:#0007}.dialog-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}.dialog-head h2{font-size:20px}.settings-dialog label{display:grid;gap:5px;margin:12px 0;font-size:14px}.settings-dialog select{font:inherit;border:1px solid #d7e1dc;border-radius:10px;padding:10px;color:inherit;background:inherit}.settings-dialog>button{width:100%;margin-top:10px}.dialog-note{font-size:12px;color:#62736b;margin:8px 0}.message-meta{display:flex;align-items:center;justify-content:flex-end;gap:5px}.message-more{background:transparent;color:#63796d;padding:0 4px;border:0;font-size:18px;line-height:1;min-width:24px}.message-more:hover:not(:disabled){background:#0001;color:inherit}.message-actions{display:flex;gap:5px;margin-top:5px}.message-actions button{background:#edf1ef;color:#25463a;font-size:12px;padding:7px 10px}.message-actions button.danger-action{color:#a32e35}.bubble a{color:#146451;text-decoration:underline;overflow-wrap:anywhere}.load-gif{display:block;margin-top:5px}.shared-gif{display:block;max-width:100%;max-height:240px;border-radius:10px;margin-top:5px;object-fit:contain}
+:root[data-wallpaper="mint"] .messages{background-color:#edf6f0;background-image:radial-gradient(#6baf8e20 1px,transparent 1px);background-size:22px 22px}
+:root[data-wallpaper="ocean"] .messages{background-color:#e6f1fb;background-image:radial-gradient(#5798cd26 1px,transparent 1px);background-size:22px 22px}
+:root[data-wallpaper="sand"] .messages{background-color:#f6ecdb;background-image:radial-gradient(#b5966326 1px,transparent 1px);background-size:22px 22px}
+:root[data-wallpaper="rose"] .messages{background-color:#f9e8ee;background-image:radial-gradient(#bf789d26 1px,transparent 1px);background-size:22px 22px}
+:root[data-wallpaper="plain"] .messages{background:#f8faf9}
+:root[data-theme="dark"]{color:#e5eee9;background:#111917;color-scheme:dark}
+:root[data-theme="dark"] body,:root[data-theme="dark"] .shell,:root[data-theme="dark"] .top,:root[data-theme="dark"] .chathead,:root[data-theme="dark"] .compose,:root[data-theme="dark"] .info,:root[data-theme="dark"] .emoji-panel,:root[data-theme="dark"] .settings-dialog{background:#192421;color:#e5eee9;border-color:#34463e}
+:root[data-theme="dark"] aside{background:#1b2823;border-color:#34463e}
+:root[data-theme="dark"] .conversation{color:#e5eee9;border-color:#34463e}
+:root[data-theme="dark"] .conversation.active,:root[data-theme="dark"] .conversation:hover:not(:disabled){background:#2d4239}
+:root[data-theme="dark"] .brand span,:root[data-theme="dark"] .status,:root[data-theme="dark"] .conversation span,:root[data-theme="dark"] .info,:root[data-theme="dark"] .dialog-note,:root[data-theme="dark"] .time,:root[data-theme="dark"] .empty,:root[data-theme="dark"] .visitor-name,:root[data-theme="dark"] .chathead p,:root[data-theme="dark"] .login p{color:#a5bcb0}
+:root[data-theme="dark"] input,:root[data-theme="dark"] textarea,:root[data-theme="dark"] select{background:#263730;color:#f0f7f3;border-color:#40574b}
+:root[data-theme="dark"] .bubble{background:#2a3a33;border-color:#40574b;color:#f0f7f3}
+:root[data-theme="dark"] .bubble.mine{background:#1c5645;border-color:#347b64}
+:root[data-theme="dark"] .bubble a{color:#9ce5c9}
+:root[data-theme="dark"] .icon-button,:root[data-theme="dark"] .message-more{color:#9ce5c9}
+:root[data-theme="dark"] .secondary,:root[data-theme="dark"] .message-actions button{background:#2f443a;color:#d7f2e4}
+:root[data-theme="dark"] .secondary:hover,:root[data-theme="dark"] .icon-button:hover:not(:disabled),:root[data-theme="dark"] .emoji-panel button:hover{background:#3b5548}
+:root[data-theme="dark"] .messages{background-color:#121e19;background-image:radial-gradient(#b3e7d313 1px,transparent 1px)}
+:root[data-theme="dark"][data-wallpaper="ocean"] .messages{background-color:#14252f}
+:root[data-theme="dark"][data-wallpaper="sand"] .messages{background-color:#2e281e}
+:root[data-theme="dark"][data-wallpaper="rose"] .messages{background-color:#2c2028}
+:root[data-theme="dark"][data-wallpaper="plain"] .messages{background:#121e19}
+@media(max-width:650px){
+  .top{gap:7px}.top .icon-button{min-width:34px;width:34px;height:36px;font-size:21px}.chat-tools .icon-button{min-width:34px;width:34px;height:34px}.chat-tools .secondary{min-height:34px;font-size:11px}
+  .compose-tools{gap:0}.compose-tools .icon-button{min-width:32px;width:32px;height:40px;font-size:22px;padding:4px}
+  .compose{gap:5px}.compose textarea{padding:10px;min-height:48px}.compose button[type=submit]{padding:10px 13px}
+  .emoji-panel{grid-template-columns:repeat(7,minmax(0,1fr));max-height:140px;padding:6px}.emoji-panel button{font-size:20px;padding:5px}
+  .search-inbox{flex:0 0 auto}
+}
