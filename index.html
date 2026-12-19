@@ -13,7 +13,7 @@
       document.head.append(manifest);
     }
   </script>
-  <link rel="stylesheet" href="style.css?v=shared1">
+  <link rel="stylesheet" href="style.css?v=privacy2">
 </head>
 <body>
 <main class="shell">
@@ -43,7 +43,7 @@
     </aside>
     <section class="chat" aria-label="Chat">
       <div class="chathead">
-        <div class="chat-heading"><button id="backToInbox" hidden class="icon-button back-to-inbox" type="button" aria-label="Back to inbox" title="Back to inbox">‹</button><button type="button" class="chat-avatar" id="chatAvatar" title="Change shared chat photo" aria-label="Change shared chat photo">S</button><div class="chat-identity"><h1 id="chatTitle">Say hello.</h1><span id="chatSubline">Chat with Hamid</span></div><div class="chat-tools"><button id="searchOpen" type="button" class="icon-button" aria-label="Find messages" title="Find messages"><span class="search-glyph"></span></button><button id="renameChat" type="button" class="secondary" hidden>Rename</button><button id="blockChat" type="button" class="secondary" hidden>Block</button><button id="chatSettings" type="button" class="icon-button" aria-label="Chat settings" title="Chat settings">⋮</button></div></div>
+        <div class="chat-heading"><button id="visitorMenuOpen" hidden class="icon-button visitor-menu-button" type="button" aria-label="Open app menu" title="App menu">☰</button><button id="backToInbox" hidden class="icon-button back-to-inbox" type="button" aria-label="Back to inbox" title="Back to inbox">‹</button><button type="button" class="chat-avatar" id="chatAvatar" title="Change shared chat photo" aria-label="Change shared chat photo">S</button><div class="chat-identity"><h1 id="chatTitle">Say hello.</h1><span id="chatSubline">Chat with Hamid</span></div><div class="chat-tools"><button id="searchOpen" type="button" class="icon-button" aria-label="Find messages" title="Find messages"><span class="search-glyph"></span></button><button id="renameChat" type="button" class="secondary" hidden>Rename</button><button id="blockChat" type="button" class="secondary" hidden>Block</button><button id="chatSettings" type="button" class="icon-button" aria-label="Chat settings" title="Chat settings">⋮</button></div></div>
         <label id="chatSearchBox" hidden class="chat-search"><input id="chatSearch" type="search" placeholder="Search messages" aria-label="Search messages"></label>
         <p id="chatHint">No sign-up needed. Return in the same browser to see replies.</p>
         
@@ -77,10 +77,50 @@
     </section>
   </section>
 </main>
+<dialog id="visitorDrawer" class="visitor-drawer" aria-labelledby="drawerName">
+  <div class="drawer-header"><div class="mark" aria-hidden="true">H</div><strong id="drawerName">Meet Hamid</strong><button id="drawerClose" class="icon-button" type="button" aria-label="Close menu">×</button></div>
+  <nav class="drawer-nav" aria-label="App menu">
+    <button id="drawerSettings" type="button">⚙ <span>Settings</span></button>
+    <button id="drawerNotifications" type="button">🔔 <span>Notifications &amp; sound</span></button>
+    <button id="drawerClear" type="button">⌫ <span>Clear chat history</span></button>
+    <button id="drawerPin" type="button">🔒 <span>PIN lock</span></button>
+    <button id="drawerLockNow" type="button" hidden>🔐 <span>Lock now</span></button>
+    <button id="drawerAbout" type="button" aria-expanded="false" aria-controls="aboutContent">ⓘ <span>About</span></button>
+  </nav>
+  <section id="aboutContent" class="drawer-about" hidden><h3>About Meet Hamid</h3><p>A personal messaging app created by Hamid. Send messages without signing up or sharing a phone number.</p><p>Return in the same browser for replies. Messages and attachments are stored online and are not end-to-end encrypted.</p></section>
+  <footer id="drawerStatus" class="drawer-status">Connecting…</footer>
+</dialog>
+<dialog id="notificationDialog" class="settings-dialog">
+  <div class="dialog-head"><h2>Notifications &amp; sound</h2><button id="notificationClose" class="icon-button" type="button" aria-label="Close">×</button></div>
+  <label class="setting-check"><input id="notificationEnabled" type="checkbox"> Browser notifications</label>
+  <label>Notification sound<select id="notificationSound"><option value="chime">Chime (default)</option><option value="ping">Soft ping</option><option value="off">Silent</option></select></label>
+  <button id="notificationTest" type="button" class="secondary">Test notification &amp; sound</button>
+  <p id="notificationNote" class="dialog-note" role="status">Alerts require an open, connected page and browser permission. Sound may require a tap first.</p>
+</dialog>
+<dialog id="pinSettings" class="settings-dialog">
+  <div class="dialog-head"><h2>PIN lock</h2><button id="pinClose" class="icon-button" type="button" aria-label="Close">×</button></div>
+  <p class="dialog-note">Locks this browser's chat screen when you return or leave the tab. This is a local privacy lock, not message encryption. Remember your PIN.</p>
+  <form id="pinSetupForm">
+    <label id="oldPinLabel" hidden>Current PIN<input id="oldPin" type="password" inputmode="numeric" autocomplete="off" maxlength="6" pattern="[0-9]{4,6}"></label>
+    <label>New PIN (4–6 digits)<input id="newPin" type="password" inputmode="numeric" autocomplete="new-password" required maxlength="6" pattern="[0-9]{4,6}"></label>
+    <label>Confirm PIN<input id="confirmPin" type="password" inputmode="numeric" autocomplete="new-password" required maxlength="6" pattern="[0-9]{4,6}"></label>
+    <button id="pinSave" type="submit">Save PIN</button>
+    <button id="pinRemove" type="button" class="secondary" hidden>Remove PIN</button>
+    <p id="pinNote" role="status" class="dialog-note"></p>
+  </form>
+</dialog>
+<dialog id="lockScreen" class="settings-dialog lock-screen" aria-labelledby="lockTitle">
+  <div class="mark" aria-hidden="true">H</div><h2 id="lockTitle">Meet Hamid is locked</h2>
+  <form id="unlockForm"><label>Enter PIN<input id="unlockPin" type="password" inputmode="numeric" autocomplete="off" maxlength="6" pattern="[0-9]{4,6}" required></label><button id="unlockButton" type="submit">Unlock</button></form>
+  <p id="unlockNote" class="dialog-note" role="status">Your chat is hidden until you unlock it.</p>
+</dialog>
 <dialog id="settingsDialog" class="settings-dialog">
   <div class="dialog-head"><h2>Meet Hamid · Settings</h2><button type="button" id="settingsClose" class="icon-button" aria-label="Close settings">×</button></div>
   <label>Theme<select id="themeSelect"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
   <label>Chat wallpaper<select id="wallpaperSelect"><option value="mint">Mint</option><option value="ocean">Ocean</option><option value="sand">Sand</option><option value="rose">Rose</option><option value="plain">Plain</option></select></label>
+  <button type="button" id="settingsNotifications" class="secondary">Notifications &amp; sound</button>
+  <button type="button" id="clearHistory" class="secondary">Clear chat history</button>
+  <button type="button" id="settingsPin" class="secondary" hidden>PIN lock</button>
   <button type="button" id="newChat" class="secondary">Start new chat</button>
 </dialog>
 <dialog id="nameDialog" class="settings-dialog name-dialog">
@@ -129,6 +169,6 @@
   window.addEventListener('resize', syncChatHeight);
   syncChatHeight();
 </script>
-<script type="module" src="app.js?v=shared1"></script>
+<script type="module" src="app.js?v=privacy2"></script>
 </body>
 </html>

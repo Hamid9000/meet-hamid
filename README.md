@@ -94,3 +94,10 @@ The website is published from the `main` branch using GitHub Pages. Changes comm
 
 ### Shared chat settings
 Both participants see the same title (default Stranger) and shared profile photo. Tap Rename or the chat avatar to change them. Existing private owner nicknames are kept separately and not automatically exposed. Changes, typing and read receipts sync periodically while the app is visible. One tick means sent; two blue ticks indicate the other side reported the message seen. Changing/removing a photo does not automatically remove the old private upload. App name/settings appear in the sidebar and chat settings menu.
+
+### Visitor slide menu, alerts and privacy
+Visitors can open the menu (☰) from the chat header to see Meet Hamid, Settings, Notifications & sound, Clear chat history, PIN lock and About. Owner settings also include notifications and local history clearing. Browser notifications and custom Chime / Soft ping / Silent sounds require an open connected page; device permission and autoplay restrictions apply. The visitor must opt in.
+
+Clear chat history hides messages already received in this browser for the selected conversation, without deleting cloud messages or attachments or the other participant's copy. Clearing site storage removes this local preference. Use individual sent-message Delete for supported permanent message deletion.
+
+Visitor PIN lock hides the app screen when leaving the tab, on reload and via Lock now. A salted PBKDF2 PIN verifier is stored locally; no PIN is uploaded or committed. It is not encryption or a replacement for authentication, can be bypassed by someone who controls browser storage/developer tools, and does not protect data already downloaded. Keep the PIN safe: there is no recovery without resetting browser data (which may lose anonymous conversation access).

@@ -13,7 +13,7 @@ const mediaEndpoint = 'https://inbvrkrhlkiagvzvjikc.supabase.co/functions/v1/cha
 const mediaPublicKey = 'sb_publishable_ynElTuoPnl3NhW8TfjCgRA_3Zno81KY';
 const attachmentPattern = /^\[\[attachment:([a-f0-9-]{36})\]\] (.+)$/i;
 const parseAttachment = text => attachmentPattern.exec(String(text || ''));
-function friendlyText(text) { const a = parseAttachment(text); return a ? '📎 ' + a[2] : text; }
+function friendlyText(text) { text=String(text||''); const a = parseAttachment(text); return a ? '📎 ' + a[2] : text; }
 async function mediaRequest(action, chatId, id, file, user = auth.currentUser) {
   if (!user) throw new Error('Sign in required.');
   const form = new FormData();
@@ -59,23 +59,23 @@ const admin = new URLSearchParams(location.search).get('admin') === '1';
 let auth, db, uid, activeChat, unsubscribe, connected = false, sending = false;
 let notificationRegistration;
 async function registerOwnerApp() {
-  if (admin && 'serviceWorker' in navigator) {
+  if ('serviceWorker' in navigator) {
     try { notificationRegistration = await navigator.serviceWorker.register('./owner-sw.js'); } catch (error) { console.warn('App registration:', error); }
   }
 }
 async function showOwnerNotification(test = false) {
   const title = test ? 'Meet Hamid — Test notification' : 'Meet Hamid — New message';
-  const body = test ? 'Inbox notifications are enabled.' : 'A visitor sent a message.';
+  const body = test ? 'Notifications are enabled.' : (admin ? 'A visitor sent a message.' : 'You received a reply.');
   if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return false;
   try {
     const registration = notificationRegistration || await navigator.serviceWorker?.getRegistration();
     if (registration?.active) {
-      await registration.showNotification(title, {body, icon:'./owner-icon-192.svg', tag:'meet-hamid-inbox', data:{url:'./?admin=1'}});
-    } else { new Notification(title, {body}); }
+      await registration.showNotification(title, {body, icon:'./owner-icon-192.svg', tag:admin?'meet-hamid-inbox':'meet-hamid-visitor', silent:true, data:{url:admin?'./?admin=1':'./'}});
+    } else { new Notification(title, {body,silent:true}); }
     return true;
   } catch (error) { console.warn('Notification:', error); return false; }
 }
-async function notifyOwner() { if (document.hidden) await showOwnerNotification(); }
+async function notifyOwner() { await notifyIncoming(); }
 let chats = {}, received = new Set(), unread = new Map(), initialized = false;
 let visitorName = '', visitorLoaded = false, visitorBlocked = false;
 let sharedChats=new Map(), nameTarget=null, nameSaving=false, profileTarget=null, profileSaving=false;
@@ -114,7 +114,7 @@ async function refreshActive(force=false){
 const promptKey=(role,id)=>'meet-hamid-shared-title-prompt:'+role+':'+id;
 function wasPrompted(role,id){try{return localStorage.getItem(promptKey(role,id))==='1';}catch{return false;}}
 function notePrompt(role,id){try{localStorage.setItem(promptKey(role,id),'1');}catch{}}
-function openNameDialog(target){if(!target||$('nameDialog').open||nameSaving)return;nameTarget=target;notePrompt(admin?'owner':'visitor',target);$('nameTitle').textContent='Rename chat';$('nameExplanation').textContent='Both people will see this same title.';$('nameInput').value=displayName(target)==='Stranger'?'':displayName(target);$('nameError').textContent='';$('nameDialog').showModal();}
+function openNameDialog(target){if(locked||!target||$('nameDialog').open||nameSaving)return;nameTarget=target;notePrompt(admin?'owner':'visitor',target);$('nameTitle').textContent='Rename chat';$('nameExplanation').textContent='Both people will see this same title.';$('nameInput').value=displayName(target)==='Stranger'?'':displayName(target);$('nameError').textContent='';$('nameDialog').showModal();}
 function maybePromptName(target,first){if(first&&activeChat===target&&displayName(target)==='Stranger'&&!wasPrompted(admin?'owner':'visitor',target))openNameDialog(target);}
 $('renameChat').onclick=()=>openNameDialog(activeChat);
 $('nameSkip').onclick=()=>{if(!nameSaving)$('nameDialog').close();};
@@ -146,8 +146,8 @@ function updateTicks(){
  $('messages').querySelectorAll('.read-tick').forEach(el=>{const time=Number(el.dataset.time),id=el.dataset.messageId,seen=Number(state.seen||0)>time||(Number(state.seen||0)===time&&String(state.seen_id||'')>=id);el.textContent=seen?'✓✓':'✓';el.classList.toggle('seen',seen);el.title=seen?'Seen':'Sent';el.setAttribute('aria-label',seen?'Seen':'Sent');});
 }
 async function markSeen(){
- if(!activeChat||document.hidden||!document.hasFocus()||chatQuery||(!admin&&visitorBlocked))return;
- const target=activeChat,other=admin?'visitor':'admin',latest=sorted(currentMessages).filter(([,m])=>m.sender===other).at(-1);
+ if(locked||!activeChat||document.hidden||!document.hasFocus()||chatQuery||(!admin&&visitorBlocked))return;
+ const target=activeChat,other=admin?'visitor':'admin',latest=visibleEntries(currentMessages,target).filter(([,m])=>m.sender===other).at(-1);
  if(!latest||typeof latest[1].createdAt!=='number')return;
  const [id,msg]=latest,old=lastSeen.get(target);if(old&&old.time===msg.createdAt&&old.id===id)return;
  lastSeen.set(target,{time:msg.createdAt,id});lastInteraction=Date.now();
@@ -201,7 +201,7 @@ function fail(error) {
   $('setup').textContent = error instanceof Error ? error.message : String(error);
 }
 function syncSend() {
-  const disabled = !activeChat || (!admin && (visitorBlocked || !visitorLoaded));
+  const disabled = locked || !activeChat || (!admin && (visitorBlocked || !visitorLoaded));
   $('send').disabled = !connected || disabled || sending;
   $('message').disabled = disabled;
   $('emojiOpen').disabled = disabled;
@@ -215,6 +215,8 @@ function syncSend() {
   $('chatSubline').textContent=activeChat?(admin&&chats[activeChat]?.blocked?'Blocked':(connected?'Shared chat':'Connecting…')):'Select a chat';
   $('searchOpen').disabled = !activeChat;
   $('newChat').hidden = admin;
+  $('visitorMenuOpen').hidden=admin; $('chatSettings').hidden=!admin; $('settingsPin').hidden=admin;
+  $('clearHistory').disabled=!activeChat; $('drawerClear').disabled=!activeChat; $('drawerStatus').textContent=connected?'Online':'Offline / connecting';
   $('renameChat').hidden=!activeChat;
   $('renameChat').disabled=disabled||!connected;
   $('renameChat').textContent='Rename';
@@ -237,7 +239,7 @@ function empty(text) {
 }
 function renderMessages(messages) {
   currentMessages = messages || {};
-  const all = sorted(currentMessages);
+  const all = visibleEntries(currentMessages,activeChat);
   const items = chatQuery ? all.filter(([,m]) => String(m.text || '').toLowerCase().includes(chatQuery)) : all;
   if (!items.length) {
     empty(chatQuery ? 'No matching messages.' : (admin ? 'No messages yet.' : 'Start a conversation by sending a message.'));
@@ -303,8 +305,8 @@ function renderMessages(messages) {
   area.replaceChildren(fragment);
   area.scrollTop = area.scrollHeight;updateTicks();void markSeen();
 }
-function lastMessage(chat) {
-  return sorted(chat?.messages).at(-1)?.[1];
+function lastMessage(chat,id) {
+  return visibleEntries(chat?.messages,id).at(-1)?.[1];
 }
 function displayName(id) { return sharedChats.get(id)?.title || 'Stranger'; }
 function markRead(id) {
@@ -316,7 +318,7 @@ function markRead(id) {
 function refreshUnread() {
   unread.clear();
   for (const [id, chat] of Object.entries(chats)) {
-    const entries = sorted(chat.messages);
+    const entries = visibleEntries(chat.messages,id);
     const saved = readMarkers[id];
     let marker = entries.findIndex(([key]) => key === (typeof saved === 'string' ? saved : saved?.key));
     if (marker < 0 && saved && typeof saved === 'object') marker = entries.findLastIndex(([key,msg]) => msg.createdAt < saved.time || (msg.createdAt === saved.time && key.localeCompare(saved.key) <= 0));
@@ -347,8 +349,8 @@ function renderList() {
   else if (navigator.clearAppBadge) navigator.clearAppBadge().catch(()=>{});
   const list = $('conversations');
   list.replaceChildren();
-  const ordered = Object.entries(chats).filter(([id,chat]) => !inboxQuery || (displayName(id)+' '+id+' '+(lastMessage(chat)?.text||'')).toLowerCase().includes(inboxQuery)).sort((a,b) =>
-    (lastMessage(b[1])?.createdAt || 0) - (lastMessage(a[1])?.createdAt || 0));
+  const ordered = Object.entries(chats).filter(([id,chat]) => !inboxQuery || (displayName(id)+' '+id+' '+(lastMessage(chat,id)?.text||'')).toLowerCase().includes(inboxQuery)).sort((a,b) =>
+    (lastMessage(b[1],b[0])?.createdAt || 0) - (lastMessage(a[1],a[0])?.createdAt || 0));
   if (!ordered.length) {
     const p = document.createElement('p');
     p.className = 'listempty';
@@ -365,13 +367,13 @@ function renderList() {
     detail.textContent = 'Chat ' + shortId(id) + (unread.has(id) ? ' · ' + unread.get(id) + ' unread' : '') + (chat.blocked === true ? ' · Blocked' : '');
     if (unread.has(id)) button.classList.add('has-unread');
     const preview = document.createElement('span');
-    preview.textContent = friendlyText(lastMessage(chat)?.text) || 'No messages';
+    preview.textContent = friendlyText(lastMessage(chat,id)?.text) || 'No messages';
     const avatar=document.createElement('span');avatar.className='inbox-avatar';renderAvatar(avatar,id);
     const copy=document.createElement('span');copy.className='conversation-copy';copy.append(title,preview);
     if(displayName(id)==='Stranger'){const idLabel=document.createElement('span');idLabel.className='private-chat-id';idLabel.textContent='ID '+shortId(id);copy.append(idLabel);}
     if(chat.blocked===true){const blocked=document.createElement('span');blocked.className='blocked-label';blocked.textContent='Blocked';copy.append(blocked);}
     const right=document.createElement('span');right.className='conversation-right';
-    const recent=lastMessage(chat);if(recent){const time=document.createElement('span');time.textContent=new Date(recent.createdAt).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});right.append(time);}
+    const recent=lastMessage(chat,id);if(recent){const time=document.createElement('span');time.textContent=new Date(recent.createdAt).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});right.append(time);}
     if(unread.has(id)){const badge=document.createElement('span');badge.className='unread-badge';badge.textContent=unread.get(id);right.append(badge);}
     button.title=detail.textContent;button.append(avatar,copy,right);
     button.onclick = () => selectChat(id);
@@ -391,7 +393,7 @@ function receiveChats(snapshot) {
   }
   initialized = true;
   if (activeChat && !chats[activeChat]) { activeChat = null; $('workspace').classList.remove('chat-open'); }
-  if (activeChat && !document.hidden) markRead(activeChat);
+  if (activeChat && !document.hidden && !locked) markRead(activeChat);
   refreshUnread();
   if (activeChat) { $('chatTitle').textContent = displayName(activeChat); renderMessages(chats[activeChat].messages); }
   else empty('Select a conversation to reply.');
@@ -441,14 +443,14 @@ async function start() {
       $('chatTitle').textContent = 'Your inbox';
       $('chatHint').hidden = false;
       $('chatHint').textContent = 'Select a conversation.';
-      $('enableNotifications').hidden = typeof Notification === 'undefined';
-      $('enableNotifications').textContent = typeof Notification !== 'undefined' && Notification.permission === 'granted' ? 'Test notifications' : 'Enable notifications';
+      $('enableNotifications').hidden = false;
+      $('enableNotifications').textContent = 'Notifications & sound';
       info('Notifications only work on supported browsers while this inbox is open.');
       unsubscribe = onValue(ref(db, 'chats'), receiveChats, fail);
       void refreshList(true);
     } else {
       if (!user) {
-        activeChat=null;sharedChats.clear();epoch++;lastSeen.clear();lastGet=0;visitorLoaded=false;visitorName='';visitorBlocked=false;syncSend();
+        activeChat=null;sharedChats.clear();epoch++;lastSeen.clear();lastGet=0;visitorLoaded=false;visitorName='';visitorBlocked=false;visitorReceived.clear();visitorInitialized=false;syncSend();
         try { await signInAnonymously(auth); } catch (error) { fail(error); }
         return;
       }
@@ -464,6 +466,8 @@ async function start() {
         visitorName = typeof data.name === 'string' ? data.name : '';
         visitorBlocked = data.blocked === true;
         if (visitorBlocked) info('This chat is blocked by the owner.',true); else info(privacy);
+        for(const [key,msg] of sorted(data.messages)) { if(visitorInitialized && !visitorReceived.has(key) && msg.sender==='admin') void notifyIncoming(); visitorReceived.add(key); }
+        visitorInitialized=true;
         visitorLoaded = true;
         // Name is optional and can be added after the first message.
         $('chatTitle').textContent = displayName(activeChat);void refreshActive();
@@ -487,14 +491,7 @@ $('loginForm').addEventListener('submit', async event => {
   finally { button.disabled = false; }
 });
 $('signOut').onclick = () => signOut(auth).catch(fail);
-$('enableNotifications').onclick = async () => {
-  const permission = Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission();
-  if (permission === 'granted') {
-    $('enableNotifications').textContent = 'Test notifications';
-    const ok = await showOwnerNotification(true);
-    info(ok ? 'Test notification sent. Alerts work while the inbox is open.' : 'Could not display a notification on this device.', !ok);
-  } else info('Notifications were not enabled.', true);
-};
+$('enableNotifications').onclick = openNotifications;
 $('backToInbox').onclick = () => {
   if(!admin)return;
   stopTyping();activeChat = null;$('typingStatus').hidden=true;
@@ -508,7 +505,7 @@ $('backToInbox').onclick = () => {
   renderList();
   syncSend();
 };
-document.addEventListener('visibilitychange',()=>{if(document.hidden){stopTyping();return;}lastInteraction=Date.now();if(admin&&auth?.currentUser?.uid===adminUid){if(activeChat)markRead(activeChat);refreshUnread();renderList();void refreshList(true);}void refreshActive(true);void markSeen();});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){stopTyping();if(!admin&&pinRecord) lockChat();return;}lastInteraction=Date.now();if(admin&&auth?.currentUser?.uid===adminUid){if(activeChat)markRead(activeChat);refreshUnread();renderList();void refreshList(true);}void refreshActive(true);void markSeen();});
 window.addEventListener('focus',()=>{lastInteraction=Date.now();void refreshActive(true);void markSeen();});
 function isFirstMessage(target){
   const messages=admin?chats[target]?.messages:currentMessages;
@@ -579,7 +576,7 @@ $('stopVoice').onclick=()=>{if(recorder?.state==='recording')recorder.stop();};
 $('sendVoice').onclick=()=>{const file=recordedFile;$('mediaDialog').close();if(file)void uploadAttachment(file);};
 async function sendText(text,clearDraft=true){
  text=String(text||'').trim();
- if(!activeChat||!connected||sending||(!admin&&(visitorBlocked||!visitorLoaded))||!text||text.length>1000)return;
+ if(locked||!activeChat||!connected||sending||(!admin&&(visitorBlocked||!visitorLoaded))||!text||text.length>1000)return;
  const target=activeChat,first=isFirstMessage(target),input=$('message');stopTyping();lastInteraction=Date.now();
  sending=true;syncSend();
  try{
@@ -648,4 +645,133 @@ $('blockChat').onclick=async()=>{
   if(!confirm(blocked?'Unblock this chat?':'Block this conversation from sending more messages?'))return;
   try{await set(ref(db,'chats/'+target+'/blocked'),!blocked);info(blocked?'Chat unblocked.':'Chat blocked.');}catch(error){info('Could not update chat: '+error.message,true);}
 };
+
+/* Settings are local to this browser and role; no credentials are sent to the server. */
+function readLocal(key,fallback){try{return JSON.parse(localStorage.getItem(key)||'null')??fallback;}catch{return fallback;}}
+const roleKey='meet-hamid-'+(admin?'owner':'visitor')+'-';
+const notificationKey=roleKey+'notifications-v2', clearKey=roleKey+'history-v2', pinKey=roleKey+'pin-v2';
+let notificationPrefs={enabled:admin&&typeof Notification!=='undefined'&&Notification.permission==='granted',sound:'chime',...readLocal(notificationKey,{})};
+let cleared=readLocal(clearKey,{}), pinRecord=admin?null:readLocal(pinKey,null), locked=false, pinBusy=false, unlockFailures=0, retryAt=0;
+let visitorReceived=new Set(), visitorInitialized=false, soundContext;
+function writeLocal(key,value){localStorage.setItem(key,JSON.stringify(value));}
+function visibleEntries(messages,id){const cut=cleared[id];return sorted(messages).filter(([key,m])=>!cut||m.createdAt>cut.time||(m.createdAt===cut.time&&key>cut.key));}
+function clearChatHistory(){
+  if(locked||!activeChat)return;
+  const target=activeChat, latest=visibleEntries(currentMessages,target).at(-1);
+  if(!latest){info('No chat history to clear.');return;}
+  if(!confirm('Clear chat history on this browser only? The other person will keep their messages.'))return;
+  const next={...cleared,[target]:{key:latest[0],time:latest[1].createdAt}};
+  try{writeLocal(clearKey,next);cleared=next;}catch{info('Could not save history settings on this browser.',true);return;}
+  resetSearch();renderMessages(currentMessages);
+  if(admin){markRead(target);refreshUnread();renderList();}
+  info('Chat history cleared on this browser.');
+}
+function prepareSound(){
+  if(notificationPrefs.sound==='off')return;
+  try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;if(!soundContext)soundContext=new AC();if(soundContext.state==='suspended')void soundContext.resume().catch(()=>{});}catch{}
+}
+function playSound(){
+  if(notificationPrefs.sound==='off'||!soundContext||soundContext.state!=='running')return false;
+  try{
+    const frequencies=notificationPrefs.sound==='ping'?[740]:[660,880];
+    frequencies.forEach((f,i)=>{const o=soundContext.createOscillator(),g=soundContext.createGain(),t=soundContext.currentTime+i*.13;o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(.001,t);g.gain.exponentialRampToValueAtTime(.12,t+.025);g.gain.exponentialRampToValueAtTime(.001,t+.19);o.connect(g).connect(soundContext.destination);o.start(t);o.stop(t+.20);});
+    return true;
+  }catch{return false;}
+}
+document.addEventListener('pointerdown',prepareSound,{passive:true});
+document.addEventListener('keydown',prepareSound);
+async function notifyIncoming(){
+  if(!notificationPrefs.enabled)return;
+  playSound();
+  if(document.hidden||locked||!document.hasFocus())await showOwnerNotification();
+}
+function saveNotificationPrefs(){try{writeLocal(notificationKey,notificationPrefs);}catch{}}
+function openNotifications(){
+  $('notificationEnabled').checked=notificationPrefs.enabled;
+  $('notificationSound').value=notificationPrefs.sound;
+  $('notificationNote').textContent='Alerts require an open, connected page and browser permission. Sound may require a tap first.';
+  $('notificationDialog').showModal();
+}
+$('notificationClose').onclick=()=>$('notificationDialog').close();
+$('notificationEnabled').onchange=async()=>{
+  notificationPrefs.enabled=$('notificationEnabled').checked;saveNotificationPrefs();
+  if(!notificationPrefs.enabled){$('notificationNote').textContent='Notifications are off.';return;}
+  prepareSound();
+  let permission='unsupported';
+  try{if(typeof Notification!=='undefined')permission=Notification.permission==='granted'?'granted':await Notification.requestPermission();}catch{}
+  $('notificationNote').textContent=permission==='granted'?'Notifications enabled.':'Browser alerts unavailable or blocked; in-page sound can still work.';
+};
+$('notificationSound').onchange=()=>{notificationPrefs.sound=$('notificationSound').value;saveNotificationPrefs();prepareSound();};
+$('notificationTest').onclick=async()=>{
+  prepareSound();
+  if(soundContext?.state==='suspended')try{await soundContext.resume();}catch{}
+  const sounded=playSound(), sent=await showOwnerNotification(true);
+  $('notificationNote').textContent=(sent?'Test notification sent.':'Browser notification unavailable. ') +(sounded?' Sound played.':notificationPrefs.sound==='off'?' Sound is silent.':' Sound unavailable; tap again.');
+};
+function fromDialog(source,action){if(source.open)source.close();action();}
+$('visitorMenuOpen').onclick=()=>{if(!locked){$('drawerLockNow').hidden=!pinRecord;$('visitorDrawer').showModal();}};
+$('drawerClose').onclick=()=>$('visitorDrawer').close();
+$('visitorDrawer').onclick=e=>{if(e.target===$('visitorDrawer')){const b=e.target.getBoundingClientRect();if(e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)e.target.close();}};
+$('drawerSettings').onclick=()=>fromDialog($('visitorDrawer'),()=>$('settingsOpen').click());
+$('drawerNotifications').onclick=()=>fromDialog($('visitorDrawer'),openNotifications);
+$('drawerClear').onclick=()=>fromDialog($('visitorDrawer'),clearChatHistory);
+$('drawerAbout').onclick=()=>{const p=$('aboutContent');p.hidden=!p.hidden;$('drawerAbout').setAttribute('aria-expanded',String(!p.hidden));};
+$('settingsNotifications').onclick=()=>fromDialog($('settingsDialog'),openNotifications);
+$('clearHistory').onclick=()=>fromDialog($('settingsDialog'),clearChatHistory);
+function openPinSettings(){
+ if(admin||locked)return;
+ const exists=!!pinRecord;$('oldPinLabel').hidden=!exists;$('oldPin').required=exists;$('pinRemove').hidden=!exists;
+ $('pinSetupForm').reset();$('pinNote').textContent='';$('pinSettings').showModal();
+}
+$('drawerPin').onclick=()=>fromDialog($('visitorDrawer'),openPinSettings);
+$('settingsPin').onclick=()=>fromDialog($('settingsDialog'),openPinSettings);
+$('pinClose').onclick=()=>{if(!pinBusy)$('pinSettings').close();};
+function hex(bytes){return Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');}
+async function hashPin(pin,salt){
+ const key=await crypto.subtle.importKey('raw',new TextEncoder().encode(pin),'PBKDF2',false,['deriveBits']);
+ const bytes=Uint8Array.from(salt.match(/../g),b=>parseInt(b,16));
+ return hex(new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',salt:bytes,iterations:210000,hash:'SHA-256'},key,256)));
+}
+async function correctPin(value){return !!pinRecord&&await hashPin(value,pinRecord.salt)===pinRecord.hash;}
+function pinControls(busy){pinBusy=busy;for(const id of ['pinSave','pinRemove','unlockButton'])$(id).disabled=busy;}
+$('pinSetupForm').onsubmit=async e=>{
+ e.preventDefault();if(pinBusy)return;
+ const value=$('newPin').value;if(!/^[0-9]{4,6}$/.test(value)||value!==$('confirmPin').value){$('pinNote').textContent='Enter matching 4–6 digit PINs.';return;}
+ pinControls(true);
+ try{
+  if(pinRecord&&!await correctPin($('oldPin').value))throw new Error('Current PIN is incorrect.');
+  const salt=hex(crypto.getRandomValues(new Uint8Array(16))),hash=await hashPin(value,salt),next={salt,hash};
+  writeLocal(pinKey,next);pinRecord=next;$('pinSetupForm').reset();$('pinSettings').close();info('PIN lock enabled.');
+  if(document.hidden)lockChat();
+ }catch(error){$('pinNote').textContent=error.message;}finally{pinControls(false);}
+};
+$('pinRemove').onclick=async()=>{
+ if(pinBusy||!pinRecord)return;pinControls(true);
+ try{if(!await correctPin($('oldPin').value))throw new Error('Enter your current PIN to remove the lock.');localStorage.removeItem(pinKey);pinRecord=null;$('pinSetupForm').reset();$('pinSettings').close();info('PIN lock removed.');}
+ catch(error){$('pinNote').textContent=error.message;}finally{pinControls(false);}
+};
+function lockChat(){
+ if(admin||!pinRecord||locked)return;
+ locked=true;stopTyping();closePickers();
+ document.documentElement.classList.add('chat-locked');
+ document.querySelectorAll('dialog[open]').forEach(d=>{if(d.id!=='lockScreen')d.close();});
+ $('unlockPin').value='';$('unlockNote').textContent='Your chat is hidden until you unlock it.';
+ if(!$('lockScreen').open)$('lockScreen').showModal();
+ syncSend();
+}
+$('drawerLockNow').onclick=lockChat;
+$('lockScreen').addEventListener('cancel',e=>e.preventDefault());
+$('unlockForm').onsubmit=async e=>{
+ e.preventDefault();if(pinBusy)return;
+ if(Date.now()<retryAt){$('unlockNote').textContent='Too many attempts. Wait '+Math.ceil((retryAt-Date.now())/1000)+' seconds.';return;}
+ pinControls(true);
+ try{
+  if(!await correctPin($('unlockPin').value)){unlockFailures++;if(unlockFailures>=5){retryAt=Date.now()+30000;unlockFailures=0;}$('unlockNote').textContent='Incorrect PIN.';$('unlockPin').value='';return;}
+  unlockFailures=0;retryAt=0;locked=false;$('unlockPin').value='';$('lockScreen').close();document.documentElement.classList.remove('chat-locked');syncSend();void markSeen();
+ }catch{$('unlockNote').textContent='Could not verify PIN.';}finally{pinControls(false);}
+};
+window.addEventListener('pagehide',()=>{if(!admin&&pinRecord)lockChat();});
+window.addEventListener('storage',event=>{if(!admin&&event.key===pinKey&&event.newValue){pinRecord=readLocal(pinKey,null);if(pinRecord)lockChat();}});
+if(!admin&&pinRecord)lockChat();
 start().catch(fail);
+
