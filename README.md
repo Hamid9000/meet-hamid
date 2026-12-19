@@ -119,3 +119,5 @@ The header now has a left ☰ app menu and right ☰ conversation menu. Search m
 Current navigation: the left ☰ menu includes Inbox when the signed-in owner is viewing a chat. The right ⋮ menu has only conversation actions, with no visible menu title. Visitor and owner use the same icons.
 
 Settings now opens only the PIN lock screen for both roles (including set/change/remove PIN and Lock now). Theme stays in the app menu. Wallpaper and sound are configured in each chat; the browser notification enable toggle is in Sound settings. The Start new chat control and duplicate global settings panels were removed from the UI. Existing messages and saved preferences are not deleted.
+
+Owner Settings also offers Logout; visitor Settings has PIN controls only. The owner's main menu Sign out remains available.

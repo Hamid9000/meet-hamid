@@ -13,7 +13,7 @@
       document.head.append(manifest);
     }
   </script>
-  <link rel="stylesheet" href="style.css?v=pin-only13">
+  <link rel="stylesheet" href="style.css?v=admin-logout14">
 </head>
 <body>
 <main class="shell">
@@ -109,6 +109,7 @@
     <button id="pinSave" type="submit">Save PIN</button>
     <button id="pinRemove" type="button" class="secondary" hidden>Remove PIN</button>
     <button id="settingsLockNow" type="button" class="secondary" hidden>Lock now</button>
+    <button id="settingsLogout" type="button" class="secondary" hidden>Logout</button>
     <p id="pinNote" role="status" class="dialog-note"></p>
   </form>
 </dialog>
@@ -171,6 +172,6 @@
   window.addEventListener('resize', syncChatHeight);
   syncChatHeight();
 </script>
-<script type="module" src="app.js?v=pin-only13"></script>
+<script type="module" src="app.js?v=admin-logout14"></script>
 </body>
 </html>

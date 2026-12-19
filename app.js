@@ -776,6 +776,7 @@ $('chatMenu').addEventListener('click',e=>{if(e.target===$('chatMenu')){const r=
 $('drawerInbox').onclick=()=>fromDialog($('visitorDrawer'),returnToInbox);
 $('chatClear').onclick=()=>fromDialog($('chatMenu'),clearChatHistory);
 $('settingsLockNow').onclick=()=>fromDialog($('pinSettings'),lockChat);
+$('settingsLogout').onclick=()=>{if(pinBusy||!admin||auth?.currentUser?.uid!==adminUid)return;fromDialog($('pinSettings'),()=>signOut(auth).catch(fail));};
 $('drawerSignOut').onclick=()=>fromDialog($('visitorDrawer'),()=>{if(admin&&auth?.currentUser?.uid===adminUid)signOut(auth).catch(fail);});
 $('drawerClose').onclick=()=>$('visitorDrawer').close();
 $('visitorDrawer').onclick=e=>{if(e.target===$('visitorDrawer')){const b=e.target.getBoundingClientRect();if(e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)e.target.close();}};
@@ -825,7 +826,7 @@ $('drawerSettings').onclick=()=>fromDialog($('visitorDrawer'),openSettings);
 $('drawerAbout').onclick=()=>{const p=$('aboutContent');p.hidden=!p.hidden;$('drawerAbout').setAttribute('aria-expanded',String(!p.hidden));};
 function openPinSettings(){
  if(locked)return;
- const exists=!!pinRecord;$('oldPinLabel').hidden=!exists;$('oldPin').required=exists;$('pinRemove').hidden=!exists;$('settingsLockNow').hidden=!exists;
+ const exists=!!pinRecord;$('oldPinLabel').hidden=!exists;$('oldPin').required=exists;$('pinRemove').hidden=!exists;$('settingsLockNow').hidden=!exists;$('settingsLogout').hidden=!admin||auth?.currentUser?.uid!==adminUid;
  $('pinSetupForm').reset();$('pinNote').textContent='';$('pinSettings').showModal();
 }
 $('pinClose').onclick=()=>{if(!pinBusy)$('pinSettings').close();};
