@@ -78,6 +78,70 @@ async function showOwnerNotification(test = false) {
 async function notifyOwner() { if (document.hidden) await showOwnerNotification(); }
 let chats = {}, received = new Set(), unread = new Map(), initialized = false;
 let visitorName = '', visitorLoaded = false, visitorBlocked = false;
+let ownerAliases = new Map(), nameTarget = null, nameSaving = false;
+const aliasEndpoint = 'https://inbvrkrhlkiagvzvjikc.supabase.co/functions/v1/owner-aliases';
+async function aliasRequest(action, chatId, nickname) {
+  const user=auth.currentUser;
+  if(!admin||user?.uid!==adminUid)throw new Error('Owner sign-in required.');
+  const res=await fetch(aliasEndpoint,{method:'POST',headers:{Authorization:'Bearer '+await user.getIdToken(),apikey:mediaPublicKey,'Content-Type':'application/json'},body:JSON.stringify({action,chatId,nickname})});
+  const data=await res.json().catch(()=>({error:'Name service unavailable'}));
+  if(!res.ok)throw new Error(data.error||'Could not save name.');
+  return data;
+}
+function redrawOwnerNames(){
+  if(activeChat){$('chatTitle').textContent=displayName(activeChat);}
+  renderList();syncSend();
+}
+async function loadOwnerAliases() {
+  try {
+    const data=await aliasRequest('list');
+    if(auth.currentUser?.uid!==adminUid)return;
+    ownerAliases=new Map((data.aliases||[]).map(row=>[row.chat_id,row.nickname]));
+    redrawOwnerNames();
+  }catch(error){info('Could not load saved nicknames. You can still chat.',true);}
+}
+const promptKey=(role,id)=>'meet-hamid-name-prompt:'+role+':'+id;
+function wasPrompted(role,id){try{return localStorage.getItem(promptKey(role,id))==='1';}catch{return false;}}
+function notePrompt(role,id){try{localStorage.setItem(promptKey(role,id),'1');}catch{}}
+function openNameDialog(target){
+  if(!target||$('nameDialog').open||nameSaving)return;
+  nameTarget=target;notePrompt(admin?'owner':'visitor',target);
+  $('nameTitle').textContent=admin?'Set visitor name':'What should Hamid call you?';
+  $('nameExplanation').textContent=admin?'This nickname is only visible in your inbox.':'Optional. You can keep chatting as Stranger.';
+  $('nameInput').value=admin?(ownerAliases.get(target)||chats[target]?.name||''):'';
+  $('nameSkip').textContent=admin?'Later':'Skip';
+  $('nameClear').hidden=!admin||!ownerAliases.has(target);
+  $('nameError').textContent='';
+  $('nameDialog').showModal();
+}
+function maybePromptName(target,first){
+  if(!first||activeChat!==target)return;
+  if(admin){if(!ownerAliases.has(target)&&!wasPrompted('owner',target))openNameDialog(target);}
+  else if(!visitorName&&!wasPrompted('visitor',target))openNameDialog(target);
+}
+$('renameChat').onclick=()=>openNameDialog(activeChat);
+$('nameSkip').onclick=()=>{if(!nameSaving)$('nameDialog').close();};
+$('nameDialog').addEventListener('cancel',e=>{if(nameSaving)e.preventDefault();});
+function setNameBusy(value){nameSaving=value;$('nameSave').disabled=value;$('nameSkip').disabled=value;$('nameClear').disabled=value;$('nameInput').disabled=value;}
+$('nameForm').onsubmit=async e=>{
+ e.preventDefault();if(nameSaving||!nameTarget)return;
+ const target=nameTarget,nickname=$('nameInput').value.trim();
+ if(!nickname||nickname.length>60){$('nameError').textContent='Enter a name (1–60 characters), or skip.';return;}
+ setNameBusy(true);$('nameError').textContent='';
+ try{
+  if(admin){await aliasRequest('save',target,nickname);ownerAliases.set(target,nickname);redrawOwnerNames();}
+  else {if(auth.currentUser?.uid!==target||activeChat!==target)throw new Error('Chat changed.');await set(ref(db,'chats/'+target+'/name'),nickname);visitorName=nickname;syncSend();}
+  $('nameDialog').close();
+ }catch(error){$('nameError').textContent=error.message;}
+ finally{setNameBusy(false);}
+};
+$('nameClear').onclick=async()=>{
+ if(!admin||nameSaving||!nameTarget)return;
+ const target=nameTarget;setNameBusy(true);
+ try{await aliasRequest('clear',target);ownerAliases.delete(target);redrawOwnerNames();$('nameDialog').close();}
+ catch(error){$('nameError').textContent=error.message;}
+ finally{setNameBusy(false);}
+};
 let currentMessages = {}, chatQuery = '', inboxQuery = '';
 const emojiGroups = [
  {name:'Smileys',icon:'😀',items:'😀 grin happy|😃 smile|😄 laugh|😁 grin|😆 laugh|😅 sweat|😂 tears laugh|🤣 rolling laugh|😊 blush smile|🙂 smile|🙃 upside down|😉 wink|😍 heart eyes love|🥰 love|😘 kiss|😗 kiss|😋 yummy|😛 tongue|😜 wink tongue|🤪 silly|🤔 think|🫢 surprise|🤭 giggle|😎 cool|🤓 nerd|🥳 party|😇 angel|😴 sleep|🥱 yawn|😐 neutral|😑 expressionless|🙄 eye roll|😬 grimace|😮 surprise|😱 scream|😢 sad|😭 cry|🥺 pleading|😡 angry|🤯 mind blown'},
@@ -135,6 +199,9 @@ function syncSend() {
   $('chatSubline').textContent=admin?(activeChat?(chats[activeChat]?.blocked?'Blocked':'Private conversation'):'Select a chat'):(visitorName?'You: '+visitorName:'Private conversation');
   $('searchOpen').disabled = !activeChat;
   $('newChat').hidden = admin;
+  $('renameChat').hidden=admin?!activeChat:(!activeChat||!visitorLoaded||!!visitorName||!Object.keys(currentMessages).length);
+  $('renameChat').textContent=admin?'Rename':'Add name';
+  document.querySelectorAll('.quick-message').forEach(button=>button.disabled=!connected||disabled||sending);
   $('blockChat').hidden = !admin || !activeChat;
   if (admin && activeChat) $('blockChat').textContent = chats[activeChat]?.blocked === true ? 'Unblock' : 'Block';
 }
@@ -147,7 +214,9 @@ function empty(text) {
   const card=document.createElement('div');card.className='welcome-card';
   const avatar=document.createElement('div');avatar.className='welcome-avatar';avatar.textContent=initials(admin?displayName(activeChat):'Hamid');
   const heading=document.createElement('strong');heading.textContent=admin?displayName(activeChat):'Hamid';
-  card.append(avatar,heading,p);$('messages').replaceChildren(card);
+  card.append(avatar,heading,p);
+  if(!admin&&!visitorBlocked){const choices=document.createElement('div');choices.className='quick-choices';for(const text of ['👋 Hi','Hello Hamid','How are you?']){const button=document.createElement('button');button.type='button';button.className='quick-message';button.textContent=text;button.disabled=!connected||sending||!visitorLoaded;button.onclick=()=>void sendText(text,false);choices.append(button);}const own=document.createElement('button');own.type='button';own.className='quick-own';own.textContent='Type your own message';own.onclick=()=>$('message').focus();choices.append(own);card.append(choices);}
+  $('messages').replaceChildren(card);
 }
 function renderMessages(messages) {
   currentMessages = messages || {};
@@ -218,7 +287,7 @@ function renderMessages(messages) {
 function lastMessage(chat) {
   return sorted(chat?.messages).at(-1)?.[1];
 }
-function displayName(id) { return chats[id]?.name || 'Visitor ' + shortId(id); }
+function displayName(id) { return ownerAliases.get(id) || chats[id]?.name || 'Stranger'; }
 function markRead(id) {
   const newest = sorted(chats[id]?.messages).at(-1);
   if (newest) readMarkers[id] = {key:newest[0],time:newest[1].createdAt || 0};
@@ -279,6 +348,7 @@ function renderList() {
     preview.textContent = friendlyText(lastMessage(chat)?.text) || 'No messages';
     const avatar=document.createElement('span');avatar.className='inbox-avatar';avatar.textContent=initials(displayName(id));
     const copy=document.createElement('span');copy.className='conversation-copy';copy.append(title,preview);
+    if(!ownerAliases.has(id)&&!chats[id]?.name){const idLabel=document.createElement('span');idLabel.className='private-chat-id';idLabel.textContent='ID '+shortId(id);copy.append(idLabel);}
     if(chat.blocked===true){const blocked=document.createElement('span');blocked.className='blocked-label';blocked.textContent='Blocked';copy.append(blocked);}
     const right=document.createElement('span');right.className='conversation-right';
     const recent=lastMessage(chat);if(recent){const time=document.createElement('span');time.textContent=new Date(recent.createdAt).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});right.append(time);}
@@ -332,13 +402,13 @@ async function start() {
       $('subtitle').textContent = 'Owner inbox';
       $('sidebar').hidden = false;
       $('workspace').classList.add('owner');
-      $('visitorNameField').hidden = true;
+      $('renameChat').hidden = true;
       if (!user || uid !== adminUid) {
         $('workspace').hidden = true;
         $('login').hidden = false;
         activeChat = null;
         $('workspace').classList.remove('chat-open');
-        chats = {}; received.clear(); unread.clear(); initialized = false;
+        chats = {}; ownerAliases.clear(); received.clear(); unread.clear(); initialized = false;
         if (user) {
           fail('This account is not the configured inbox owner.');
           await signOut(auth);
@@ -355,6 +425,7 @@ async function start() {
       $('enableNotifications').textContent = typeof Notification !== 'undefined' && Notification.permission === 'granted' ? 'Test notifications' : 'Enable notifications';
       info('Notifications only work on supported browsers while this inbox is open.');
       unsubscribe = onValue(ref(db, 'chats'), receiveChats, fail);
+      void loadOwnerAliases();
     } else {
       if (!user) {
         activeChat=null;visitorLoaded=false;visitorName='';visitorBlocked=false;syncSend();
@@ -374,7 +445,7 @@ async function start() {
         visitorBlocked = data.blocked === true;
         if (visitorBlocked) info('This chat is blocked by the owner.',true); else info(privacy);
         visitorLoaded = true;
-        $('visitorNameField').hidden = !!visitorName;
+        // Name is optional and can be added after the first message.
         $('chatTitle').textContent = 'Hamid';
         renderMessages(data.messages);
         syncSend();
@@ -418,34 +489,27 @@ $('backToInbox').onclick = () => {
   syncSend();
 };
 document.addEventListener('visibilitychange', () => {
-  if (admin && !document.hidden && activeChat) { markRead(activeChat); refreshUnread(); renderList(); }
+  if (admin && !document.hidden && auth.currentUser?.uid===adminUid) { if(activeChat)markRead(activeChat); refreshUnread(); renderList(); void loadOwnerAliases(); }
 });
-async function writeChatMessage(target,text,enteredName,needsName) {
-  const messageRef = push(ref(db, 'chats/' + target + '/messages'));
-  const message = {sender: admin ? 'admin' : 'visitor', text, createdAt: serverTimestamp()};
-  if (needsName) await update(ref(db,'chats/'+target),{name:enteredName,['messages/'+messageRef.key]:message});
-  else await set(messageRef,message);
+function isFirstMessage(target){
+  const messages=admin?chats[target]?.messages:currentMessages;
+  return !Object.values(messages||{}).some(message=>message.sender===(admin?'admin':'visitor'));
 }
-function checkedName() {
-  const enteredName=$('visitorName').value.trim();
-  if(!admin&&!visitorName&&(!enteredName||enteredName.length>60)){
-    info('Enter your name or nickname before sending.',true);
-    $('visitorName').focus();return null;
-  }
-  return enteredName;
+async function writeChatMessage(target,text) {
+  const messageRef=push(ref(db,'chats/'+target+'/messages'));
+  await set(messageRef,{sender:admin?'admin':'visitor',text,createdAt:serverTimestamp()});
 }
 async function uploadAttachment(file) {
   if (!file || !activeChat || !connected || sending || (!admin && visitorBlocked)) return;
   if (file.size<1 || file.size>5*1024*1024) {info('Choose a file up to 5 MB.',true);return;}
-  const enteredName=checkedName();if(enteredName===null)return;
-  const target=activeChat,user=auth.currentUser,needsName=!admin&&!visitorName;
+  const target=activeChat,user=auth.currentUser,first=isFirstMessage(target);
   sending=true;syncSend();info('Uploading attachment…');
   let result;
   try{
     result=await mediaRequest('upload',target,null,file,user);
     if(auth.currentUser?.uid!==user?.uid)throw new Error('Session changed. Please try again.');
-    await writeChatMessage(target,'[[attachment:'+result.id+']] '+result.name,enteredName,needsName);
-    info('Attachment sent.');
+    await writeChatMessage(target,'[[attachment:'+result.id+']] '+result.name);
+    info('Attachment sent.');maybePromptName(target,first);
   }catch(error){
     if(result)try{await mediaRequest('delete',target,result.id,null,user);}catch{}
     info('Could not send attachment: '+error.message,true);
@@ -494,27 +558,20 @@ $('recordVoice').onclick=async()=>{
 };
 $('stopVoice').onclick=()=>{if(recorder?.state==='recording')recorder.stop();};
 $('sendVoice').onclick=()=>{const file=recordedFile;$('mediaDialog').close();if(file)void uploadAttachment(file);};
-$('messageForm').addEventListener('submit', async event => {
-  event.preventDefault();
-  const text = $('message').value.trim();
-  if (!activeChat || !connected || sending || (!admin && visitorBlocked) || !text || text.length > 1000) return;
-  const enteredName = $('visitorName').value.trim();
-  if (!admin && !visitorName && (!enteredName || enteredName.length > 60)) {
-    info('Enter your name or nickname (1–60 characters) before sending.', true);
-    $('visitorName').focus();
-    return;
-  }
-  sending = true;
-  syncSend();
-  const target = activeChat;
-  const input = $('message');
-  try {
-    await writeChatMessage(target,text,enteredName,!admin&&!visitorName);
-    if (activeChat === target && input.value.trim() === text) input.value = '';
-    info(admin ? 'Message sent.' : privacy);
-  } catch (error) { info('Could not send: ' + error.message, true); }
-  finally { sending = false; syncSend(); }
-});
+async function sendText(text,clearDraft=true){
+ text=String(text||'').trim();
+ if(!activeChat||!connected||sending||(!admin&&(visitorBlocked||!visitorLoaded))||!text||text.length>1000)return;
+ const target=activeChat,first=isFirstMessage(target),input=$('message');
+ sending=true;syncSend();
+ try{
+  await writeChatMessage(target,text);
+  if(clearDraft&&activeChat===target&&input.value.trim()===text)input.value='';
+  info(admin?'Message sent.':privacy);
+  maybePromptName(target,first);
+ }catch(error){info('Could not send: '+error.message,true);}
+ finally{sending=false;syncSend();}
+}
+$('messageForm').addEventListener('submit',event=>{event.preventDefault();void sendText($('message').value);});
 $('settingsOpen').onclick=()=>{$('newChat').hidden=admin;$('settingsDialog').showModal();};
 $('settingsClose').onclick=()=>$('settingsDialog').close();
 $('themeSelect').onchange=()=>{appearance.theme=$('themeSelect').value;saveAppearance();};
@@ -563,7 +620,7 @@ $('mediaClose').onclick=()=>$('mediaDialog').close();
 $('mediaInsert').onclick=()=>{const url=safeLink($('mediaUrl').value);if(!url||url.href.length>1000){$('mediaError').textContent='Enter a valid HTTPS link (up to 1000 characters).';return;}if($('message').value.trim()&&!confirm('Replace your draft with this link?'))return;$('message').value=url.href;$('mediaDialog').close();$('message').focus();};
 $('newChat').onclick=async()=>{
   if(admin||!auth||sending||!confirm('Start a new chat? You will lose access to the old conversation in this browser. Its stored messages will remain with the owner.'))return;
-  $('settingsDialog').close();resetSearch();$('visitorName').value='';$('message').value='';visitorLoaded=false;syncSend();empty('Starting new chat…');
+  $('settingsDialog').close();resetSearch();$('message').value='';visitorLoaded=false;syncSend();empty('Starting new chat…');
   try{await signOut(auth);}catch(error){info(error.message,true);}
 };
 $('blockChat').onclick=async()=>{

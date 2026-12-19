@@ -333,3 +333,17 @@ aside h2 { font-size:25px;letter-spacing:-.8px; }
 
 .login .remember-login {display:flex;align-items:center;gap:9px;font-size:13px;cursor:pointer;color:var(--muted);}
 .login .remember-login input {appearance:auto;width:18px;height:18px;min-width:18px;margin:0;accent-color:var(--accent);padding:0;}
+
+.quick-choices{display:grid;gap:8px;width:100%;margin-top:6px;}
+.quick-message{background:var(--accent-soft);color:var(--accent-strong);border:1px solid var(--line);border-radius:12px;padding:10px 13px;font-size:14px;}
+.quick-message:hover:not(:disabled){background:var(--accent);color:white;}
+.quick-own{background:transparent;color:var(--muted);font-weight:500;padding:7px;font-size:12px;}
+.quick-own:hover:not(:disabled){background:var(--panel);color:var(--ink);}
+.welcome-card{width:min(100%,355px);padding:23px 25px;}
+.name-dialog .name-actions{display:flex;gap:9px;margin-top:13px;}
+.name-dialog .name-actions button{flex:1;}
+.name-dialog #nameClear{width:100%;margin-top:10px;}
+.name-dialog #nameExplanation{font-size:13px;}
+.private-chat-id{font-size:10px!important;color:var(--muted);}
+:root[data-theme="dark"] .quick-message{color:var(--ink);}
+@media(max-width:650px){.welcome-card{padding:19px;}.quick-message{padding:9px 12px;}.chat-tools #renameChat{padding:6px;font-size:11px;}}

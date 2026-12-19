@@ -15,8 +15,8 @@ A personal, two-way messaging web application. Visitors can send messages withou
 ### For visitors
 
 1. Open the visitor link.
-2. Enter your name or nickname when prompted.
-3. Type your message and tap **Send**.
+2. Tap a quick greeting or type a message and tap **Send**. No name is required.
+3. After your first message, optionally enter a name or skip. If skipped, use Add name later.
 4. Return using the same browser and device to read replies and continue the same conversation.
 
 No visitor account registration is required. Your browser automatically gets an anonymous Firebase identity, which keeps your conversation separate from everyone else's.
@@ -29,7 +29,7 @@ No visitor account registration is required. Your browser automatically gets an 
 4. Type a reply and tap **Send**.
 5. On mobile, use the **Inbox** button to return to the conversation list.
 
-Each visitor has a unique chat ID. Matching nicknames do not merge conversations. Unread messages are highlighted in the inbox.
+Each visitor has a unique chat ID. Unnamed visitors appear as Stranger; the short random ID is visible only to the owner. After the first reply, the owner can optionally save a private nickname. Rename or remove the nickname anytime. Owner nicknames are stored separately in Supabase and visible only to the authenticated owner. Matching nicknames do not merge conversations. Unread messages are highlighted in the inbox.
 
 ### Install the inbox on Android
 
