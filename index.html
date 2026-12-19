@@ -13,7 +13,7 @@
       document.head.append(manifest);
     }
   </script>
-  <link rel="stylesheet" href="style.css?v=modern2">
+  <link rel="stylesheet" href="style.css?v=media1">
 </head>
 <body>
 <main class="shell">
@@ -51,7 +51,7 @@
       <div id="messages" class="messages" role="log" aria-live="polite"></div>
       <div id="emojiPanel" class="emoji-panel" hidden aria-label="Emoji picker"></div>
       <form id="messageForm" class="compose">
-        <div class="compose-tools"><button type="button" class="icon-button emoji-toggle" id="emojiOpen" title="Emoji" aria-label="Open emoji picker">☺</button><button type="button" class="icon-button media-toggle" id="gifOpen" title="Share a GIF or file link" aria-label="Share GIF or file link">＋</button></div>
+        <div class="compose-tools"><button type="button" class="icon-button emoji-toggle" id="emojiOpen" title="Emoji" aria-label="Open emoji picker">☺</button><button type="button" class="icon-button media-toggle" id="gifOpen" title="Share media or link" aria-label="Share media or link">＋</button></div>
         <textarea id="message" placeholder="Write a message…" aria-label="Message" rows="2" maxlength="1000" required></textarea>
         <button id="send" type="submit" disabled>Send</button>
       </form>
@@ -66,9 +66,18 @@
   <button type="button" id="newChat" class="secondary">Start new chat</button>
 </dialog>
 <dialog id="mediaDialog" class="settings-dialog">
-  <div class="dialog-head"><h2>Share a link</h2><button id="mediaClose" type="button" class="icon-button" aria-label="Close link dialog">×</button></div>
+  <div class="dialog-head"><h2>Share</h2><button id="mediaClose" type="button" class="icon-button" aria-label="Close link dialog">×</button></div>
+  <div class="media-options">
+    <label class="secondary upload-control" for="mediaFile">📎 Upload photo or file</label>
+    <input type="file" id="mediaFile" class="visually-hidden" accept="image/jpeg,image/png,image/webp,image/gif,application/pdf,.txt,.docx,.xlsx,.pptx,audio/*">
+    <button type="button" class="secondary" id="recordVoice">🎙 Record voice</button>
+    <button type="button" class="secondary" id="stopVoice" hidden>Stop recording</button>
+    <audio id="voicePreview" controls hidden></audio>
+    <button type="button" id="sendVoice" hidden>Send voice message</button>
+    <p class="dialog-note" id="recordStatus">Files up to 5 MB. Voice recordings up to 45 seconds.</p>
+  </div>
   <label>GIF or file URL<input id="mediaUrl" type="url" placeholder="https://…" maxlength="1000"></label>
-  <p class="dialog-note">Paste a GIF link or an existing shared file link. Files are not uploaded here.</p>
+  <p class="dialog-note">Or paste an existing HTTPS link.</p>
   <button type="button" id="mediaInsert">Add link to message</button>
   <p id="mediaError" class="dialog-note" role="alert"></p>
 </dialog>
@@ -86,6 +95,6 @@
   window.addEventListener('resize', syncChatHeight);
   syncChatHeight();
 </script>
-<script type="module" src="app.js?v=modern2"></script>
+<script type="module" src="app.js?v=media1"></script>
 </body>
 </html>

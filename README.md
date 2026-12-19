@@ -57,7 +57,7 @@ The inbox is a Progressive Web App (PWA), not a native APK. No Play Store instal
 - Use a message's action menu to copy it, or delete a message you sent.
 - The owner can block or unblock a conversation. Blocking prevents that anonymous chat ID from sending new messages, not a person from creating another identity.
 - A visitor can start a new chat from Settings. Confirm carefully: the old anonymous identity becomes inaccessible from that browser, and the original messages remain with the owner.
-- Existing hosted file links can be shared. Direct file uploads and voice recording are not enabled.
+- Tap **+** to upload photos, GIFs, PDFs, TXT, DOCX, XLSX, PPTX and supported audio. Tap Record voice to record up to 45 seconds, preview, and send. The recipient can open or download the attachment. Maximum 5 MiB per file, 20 MiB per conversation, 200 MiB across the project, and 5 uploads per minute per conversation. Existing HTTPS links still work.
 
 ## Project files
 
@@ -81,6 +81,12 @@ Firebase database rules are configured separately in the Firebase project. They 
 - Never commit passwords, service account keys, Telegram bot tokens or other secrets to this public repository.
 - GitHub Pages and Firebase are used within their free-plan limits; usage must be monitored.
 - Advanced spam prevention and a full production security audit are not included.
+
+## Private attachment storage
+
+Supabase project `meet-hamid-media` (Mumbai) stores files in a private bucket. The `chat-media` Edge Function verifies existing Firebase sessions and chat ownership; files are not publicly listed. Open/download links expire after 120 seconds and should not be shared. Attachments are not end-to-end encrypted or virus-scanned. Only open files from people you trust. Deleting your attachment message attempts to remove the corresponding file; failed cleanup may leave an orphan file requiring owner cleanup. Free-tier limits and inactive project pausing can affect availability. Existing Firebase messages and Telegram alerts are unchanged.
+
+Backend source: `supabase/functions/chat-media/index.ts`. Database provisioning SQL: `supabase/media-schema.sql` (already applied; do not rerun on this project). No service-role key or private credentials belong in this public repository.
 
 ## Deployment
 

@@ -164,3 +164,14 @@
   .emoji-panel{grid-template-columns:repeat(7,minmax(0,1fr));max-height:140px;padding:6px}.emoji-panel button{font-size:20px;padding:5px}
   .search-inbox{flex:0 0 auto}
 }
+
+/* Private attachments and voice messages */
+.media-options { display:grid; gap:8px; margin-bottom:12px; }
+.media-options .upload-control { display:block; text-align:center; padding:12px; border:1px solid currentColor; border-radius:10px; cursor:pointer; font-weight:600; }
+.visually-hidden { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+.media-options audio,.attachment audio { width:min(100%,260px); }
+.attachment { overflow-wrap:anywhere; display:grid; gap:6px; }
+.attachment-controls { display:flex; gap:6px; flex-wrap:wrap; }
+.attachment-controls button { padding:6px 10px; font-size:13px; }
+.attachment-preview img { display:block; max-width:min(100%,320px); max-height:300px; object-fit:contain; border-radius:8px; }
+.attachment-preview:empty { display:none; }

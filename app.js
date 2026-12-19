@@ -9,6 +9,52 @@ import {
 import { firebaseConfig, adminUid } from './config.js';
 
 const $ = id => document.getElementById(id);
+const mediaEndpoint = 'https://inbvrkrhlkiagvzvjikc.supabase.co/functions/v1/chat-media';
+const mediaPublicKey = 'sb_publishable_ynElTuoPnl3NhW8TfjCgRA_3Zno81KY';
+const attachmentPattern = /^\[\[attachment:([a-f0-9-]{36})\]\] (.+)$/i;
+const parseAttachment = text => attachmentPattern.exec(String(text || ''));
+function friendlyText(text) { const a = parseAttachment(text); return a ? '📎 ' + a[2] : text; }
+async function mediaRequest(action, chatId, id, file, user = auth.currentUser) {
+  if (!user) throw new Error('Sign in required.');
+  const form = new FormData();
+  form.set('action',action); form.set('chatId',chatId);
+  if (id) form.set('id',id);
+  if (file) form.set('file',file);
+  const response = await fetch(mediaEndpoint,{method:'POST',headers:{Authorization:'Bearer '+await user.getIdToken(),apikey:mediaPublicKey},body:form});
+  const data = await response.json().catch(()=>({error:'Attachment service unavailable'}));
+  if (!response.ok) throw new Error(data.error || 'Attachment request failed.');
+  return data;
+}
+function renderAttachment(body, attachment, target) {
+  body.classList.add('attachment');
+  const title=document.createElement('strong');title.textContent='📎 '+attachment[2];
+  const open=document.createElement('button');open.type='button';open.className='secondary';open.textContent='Open';
+  const download=document.createElement('button');download.type='button';download.className='secondary';download.textContent='Download';
+  const controls=document.createElement('div');controls.className='attachment-controls';controls.append(open,download);
+  const preview=document.createElement('div');preview.className='attachment-preview';
+  const load=async(action,button)=>{
+    button.disabled=true;
+    try {
+      const media=await mediaRequest(action,target,attachment[1]);
+      if (!body.isConnected) return;
+      if (action==='view' && media.inline) {
+        const element=document.createElement(media.mime.startsWith('image/')?'img':'audio');
+        if(element.tagName==='IMG'){element.alt=media.name;element.referrerPolicy='no-referrer';}
+        else {element.controls=true;element.preload='metadata';}
+        element.src=media.url;
+        preview.replaceChildren(element);
+        element.onerror=()=>{preview.textContent='Preview expired or unavailable. Tap Open again.';};
+      } else {
+        const link=document.createElement('a');link.href=media.url;link.rel='noreferrer';link.textContent='Save '+media.name;
+        preview.replaceChildren(link);
+        link.click();
+      }
+    }catch(error){preview.textContent=error.message;}
+    finally{button.disabled=false;}
+  };
+  open.onclick=()=>load('view',open);download.onclick=()=>load('download',download);
+  body.append(title,controls,preview);
+}
 const admin = new URLSearchParams(location.search).get('admin') === '1';
 let auth, db, uid, activeChat, unsubscribe, connected = false, sending = false;
 let notificationRegistration;
@@ -72,7 +118,7 @@ function syncSend() {
   $('send').disabled = !connected || disabled || sending;
   $('message').disabled = disabled;
   $('emojiOpen').disabled = disabled;
-  $('gifOpen').disabled = disabled;
+  $('gifOpen').disabled = disabled || !connected || sending;
   $('searchOpen').disabled = !activeChat;
   $('newChat').hidden = admin;
   $('blockChat').hidden = !admin || !activeChat;
@@ -98,8 +144,10 @@ function renderMessages(messages) {
     const bubble = document.createElement('div');
     bubble.className = 'bubble' + (message.sender === (admin ? 'admin' : 'visitor') ? ' mine' : '');
     const body = document.createElement('p');
+    const attachment = parseAttachment(message.text);
     const url = safeLink(message.text);
-    if (url) {
+    if (attachment) renderAttachment(body,attachment,activeChat);
+    else if (url) {
       const link = document.createElement('a');
       link.href = url.href; link.target='_blank'; link.rel='noopener noreferrer';
       link.textContent = isGif(url) ? 'GIF link' : url.hostname + ' ↗';
@@ -120,12 +168,20 @@ function renderMessages(messages) {
     const menu=document.createElement('div');menu.className='message-actions';menu.hidden=true;
     more.onclick=()=>{menu.hidden=!menu.hidden;};
     const copy=document.createElement('button');copy.type='button';copy.textContent='Copy';
-    copy.onclick=async()=>{try{await navigator.clipboard.writeText(message.text);info('Copied.');}catch{info('Could not copy. Select the message manually.',true);}menu.hidden=true;};
+    copy.onclick=async()=>{try{await navigator.clipboard.writeText(friendlyText(message.text));info('Copied.');}catch{info('Could not copy. Select the message manually.',true);}menu.hidden=true;};
     menu.append(copy);
     if (message.sender===(admin?'admin':'visitor')) {
       const del=document.createElement('button');del.type='button';del.textContent='Delete';del.className='danger-action';
       del.onclick=async()=>{if(!confirm('Delete this message from the conversation? This cannot be undone.'))return;
-        try{await set(ref(db,'chats/'+activeChat+'/messages/'+messageId),null);info('Message deleted.');}catch(error){info('Could not delete message: '+error.message,true);}
+        try{
+          const target=activeChat;
+          await set(ref(db,'chats/'+target+'/messages/'+messageId),null);
+          if(attachment) {
+            try{await mediaRequest('delete',target,attachment[1]);}
+            catch{info('Message deleted. File cleanup could not be completed.',true);return;}
+          }
+          info('Message deleted.');
+        }catch(error){info('Could not delete message: '+error.message,true);}
       };
       menu.append(del);
     }
@@ -197,7 +253,7 @@ function renderList() {
     detail.textContent = 'Chat ' + shortId(id) + (unread.has(id) ? ' · ' + unread.get(id) + ' unread' : '') + (chat.blocked === true ? ' · Blocked' : '');
     if (unread.has(id)) button.classList.add('has-unread');
     const preview = document.createElement('span');
-    preview.textContent = lastMessage(chat)?.text || 'No messages';
+    preview.textContent = friendlyText(lastMessage(chat)?.text) || 'No messages';
     button.append(title, preview, detail);
     button.onclick = () => selectChat(id);
     list.append(button);
@@ -332,6 +388,80 @@ $('backToInbox').onclick = () => {
 document.addEventListener('visibilitychange', () => {
   if (admin && !document.hidden && activeChat) { markRead(activeChat); refreshUnread(); renderList(); }
 });
+async function writeChatMessage(target,text,enteredName,needsName) {
+  const messageRef = push(ref(db, 'chats/' + target + '/messages'));
+  const message = {sender: admin ? 'admin' : 'visitor', text, createdAt: serverTimestamp()};
+  if (needsName) await update(ref(db,'chats/'+target),{name:enteredName,['messages/'+messageRef.key]:message});
+  else await set(messageRef,message);
+}
+function checkedName() {
+  const enteredName=$('visitorName').value.trim();
+  if(!admin&&!visitorName&&(!enteredName||enteredName.length>60)){
+    info('Enter your name or nickname before sending.',true);
+    $('visitorName').focus();return null;
+  }
+  return enteredName;
+}
+async function uploadAttachment(file) {
+  if (!file || !activeChat || !connected || sending || (!admin && visitorBlocked)) return;
+  if (file.size<1 || file.size>5*1024*1024) {info('Choose a file up to 5 MB.',true);return;}
+  const enteredName=checkedName();if(enteredName===null)return;
+  const target=activeChat,user=auth.currentUser,needsName=!admin&&!visitorName;
+  sending=true;syncSend();info('Uploading attachment…');
+  let result;
+  try{
+    result=await mediaRequest('upload',target,null,file,user);
+    if(auth.currentUser?.uid!==user?.uid)throw new Error('Session changed. Please try again.');
+    await writeChatMessage(target,'[[attachment:'+result.id+']] '+result.name,enteredName,needsName);
+    info('Attachment sent.');
+  }catch(error){
+    if(result)try{await mediaRequest('delete',target,result.id,null,user);}catch{}
+    info('Could not send attachment: '+error.message,true);
+  }finally{sending=false;syncSend();}
+}
+let recorder,recordStream,recordTimer,recordedFile,recordPreviewUrl,recordGeneration=0,recordChunks=[];
+function clearRecording(){
+  recordGeneration++;
+  clearTimeout(recordTimer);
+  if(recorder&&recorder.state!=='inactive')recorder.stop();
+  recordStream?.getTracks().forEach(track=>track.stop());
+  recorder=null;recordStream=null;recordedFile=null;
+  if(recordPreviewUrl)URL.revokeObjectURL(recordPreviewUrl);
+  recordPreviewUrl=null;
+  $('voicePreview').removeAttribute('src');$('voicePreview').hidden=true;
+  $('sendVoice').hidden=true;$('stopVoice').hidden=true;$('recordVoice').disabled=false;
+  $('recordStatus').textContent='Files up to 5 MB. Voice recordings up to 45 seconds.';
+}
+$('mediaDialog').addEventListener('close',clearRecording);
+$('mediaFile').onchange=()=>{const file=$('mediaFile').files[0];$('mediaFile').value='';$('mediaDialog').close();if(file)void uploadAttachment(file);};
+$('recordVoice').onclick=async()=>{
+  if(!navigator.mediaDevices?.getUserMedia||typeof MediaRecorder==='undefined'){$('recordStatus').textContent='Voice recording is not supported in this browser.';return;}
+  clearRecording();const generation=recordGeneration;
+  $('recordVoice').disabled=true;$('recordStatus').textContent='Allow microphone access…';
+  try{
+    const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+    if(generation!==recordGeneration||!$('mediaDialog').open){stream.getTracks().forEach(t=>t.stop());return;}
+    recordStream=stream;recordChunks=[];
+    const options=['audio/webm;codecs=opus','audio/ogg;codecs=opus','audio/mp4'].find(type=>MediaRecorder.isTypeSupported(type));
+    recorder=new MediaRecorder(stream,options?{mimeType:options}:undefined);
+    recorder.ondataavailable=e=>{if(generation===recordGeneration&&e.data.size)recordChunks.push(e.data);};
+    recorder.onstop=()=>{
+      stream.getTracks().forEach(t=>t.stop());clearTimeout(recordTimer);
+      if(generation!==recordGeneration)return;
+      const mime=(recorder.mimeType||recordChunks[0]?.type||'audio/webm').split(';')[0];
+      const ext=mime.includes('ogg')?'ogg':mime.includes('mp4')?'m4a':'webm';
+      recordedFile=new File(recordChunks,'Voice message.'+ext,{type:mime});
+      recordPreviewUrl=URL.createObjectURL(recordedFile);
+      $('voicePreview').src=recordPreviewUrl;$('voicePreview').hidden=false;
+      $('sendVoice').hidden=false;$('stopVoice').hidden=true;$('recordVoice').disabled=false;
+      $('recordStatus').textContent='Listen before sending, or record again.';
+    };
+    recorder.start();$('stopVoice').hidden=false;$('recordStatus').textContent='Recording… (45 second maximum)';
+    recordTimer=setTimeout(()=>{if(recorder?.state==='recording')recorder.stop();},45000);
+  }catch(error){clearRecording();$('recordStatus').textContent='Microphone unavailable or permission denied.';}
+};
+$('stopVoice').onclick=()=>{if(recorder?.state==='recording')recorder.stop();};
+$('sendVoice').onclick=()=>{const file=recordedFile;$('mediaDialog').close();if(file)void uploadAttachment(file);};
 $('messageForm').addEventListener('submit', async event => {
   event.preventDefault();
   const text = $('message').value.trim();
@@ -347,11 +477,7 @@ $('messageForm').addEventListener('submit', async event => {
   const target = activeChat;
   const input = $('message');
   try {
-    const messageRef = push(ref(db, 'chats/' + target + '/messages'));
-    const message = {sender: admin ? 'admin' : 'visitor', text, createdAt: serverTimestamp()};
-    if (!admin && !visitorName) {
-      await update(ref(db, 'chats/' + target), {name: enteredName, ['messages/' + messageRef.key]: message});
-    } else await set(messageRef, message);
+    await writeChatMessage(target,text,enteredName,!admin&&!visitorName);
     if (activeChat === target && input.value.trim() === text) input.value = '';
     info(admin ? 'Message sent.' : privacy);
   } catch (error) { info('Could not send: ' + error.message, true); }
