@@ -448,3 +448,9 @@ html.chat-locked #lockScreen::backdrop{background:var(--panel);}
 .voice-recording-bar #voiceRecordingStatus{flex:1;min-width:0;}.record-dot{width:9px;height:9px;border-radius:50%;background:#d44052;flex-shrink:0;animation:recordPulse 1s ease-in-out infinite;}
 #voiceElapsed{font-variant-numeric:tabular-nums;color:var(--muted);}.voice-recording-bar button{padding:5px 9px;}
 @keyframes recordPulse{50%{opacity:.4;}}@media(prefers-reduced-motion:reduce){.record-dot{animation:none;}}
+
+/* Identical compact conversation menus for owner and visitors. */
+#chatMoreOpen{font-size:22px;line-height:1;}
+.compact-chat-actions button{display:flex;align-items:center;gap:12px;text-align:left;}
+.compact-chat-actions .action-symbol{flex:0 0 25px;width:25px;height:25px;display:grid;place-items:center;font-size:20px;color:var(--muted);}
+.compact-chat-actions .search-glyph{margin:0 3px 3px 0;}

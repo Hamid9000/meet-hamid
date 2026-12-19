@@ -229,11 +229,10 @@ function syncSend() {
   $('drawerStatus').textContent=connected?'Online':'Offline / connecting';
   $('renameChat').hidden=!activeChat;
   $('renameChat').disabled=disabled||!connected;
-  $('renameChat').textContent='Rename';
   document.querySelectorAll('.quick-message').forEach(button=>button.disabled=!connected||disabled||sending);
   $('blockChat').hidden=!activeChat;
   $('blockChat').disabled=!activeChat||(!connected&&admin);
-  if(activeChat)$('blockChat').textContent=admin?(chats[activeChat]?.blocked?'Unblock':'Block'):(visitorLocalBlocked()?'Unblock replies (this browser)':'Block replies (this browser)');
+  if(activeChat)$('blockActionLabel').textContent=admin?(chats[activeChat]?.blocked?'Unblock':'Block'):(visitorLocalBlocked()?'Unblock replies (this browser)':'Block replies (this browser)');
 }
 function initials(name) { return String(name||'H').trim().split(/\s+/).slice(0,2).map(s=>Array.from(s)[0]||'').join('').toUpperCase() || 'H'; }
 function empty(text) {
@@ -634,7 +633,7 @@ $('settingsOpen').onclick=()=>openAppDrawer();
 $('settingsClose').onclick=()=>$('settingsDialog').close();
 $('themeSelect').onchange=()=>{appearance.theme=$('themeSelect').value;saveAppearance();};
 $('wallpaperSelect').onchange=()=>{appearance.wallpaper=$('wallpaperSelect').value;saveAppearance();};
-$('searchOpen').onclick=()=>{$('chatSearchBox').hidden=!$('chatSearchBox').hidden;if(!$('chatSearchBox').hidden)$('chatSearch').focus();else{chatQuery='';$('chatSearch').value='';renderMessages(currentMessages);}};
+$('searchOpen').onclick=()=>fromDialog($('chatMenu'),()=>{$('chatSearchBox').hidden=!$('chatSearchBox').hidden;if(!$('chatSearchBox').hidden)$('chatSearch').focus();else{chatQuery='';$('chatSearch').value='';renderMessages(currentMessages);}});
 $('chatSearch').oninput=()=>{chatQuery=$('chatSearch').value.trim().toLowerCase();renderMessages(currentMessages);};
 $('inboxSearch').oninput=()=>{inboxQuery=$('inboxSearch').value.trim().toLowerCase();renderList();};
 let activeEmojiGroup=0;
@@ -795,7 +794,7 @@ function openAppDrawer(){
  if(!$('visitorDrawer').open)$('visitorDrawer').showModal();
 }
 $('visitorMenuOpen').onclick=openAppDrawer;
-$('chatMoreOpen').onclick=()=>{if(locked||!activeChat)return;$('chatMenuTitle').textContent=displayName(activeChat);$('chatInbox').hidden=!admin;$('chatMenu').showModal();};
+$('chatMoreOpen').onclick=()=>{if(locked||!activeChat)return;$('chatMenuTitle').textContent=displayName(activeChat);$('chatInbox').hidden=!admin;$('searchActionLabel').textContent=$('chatSearchBox').hidden?'Search messages':'Close search';$('chatMenu').showModal();};
 $('chatMenuClose').onclick=()=>$('chatMenu').close();
 $('chatInbox').onclick=()=>fromDialog($('chatMenu'),returnToInbox);
 $('chatClear').onclick=()=>fromDialog($('chatMenu'),clearChatHistory);
@@ -807,7 +806,7 @@ function openChatPreferences(mode='both'){
  if(locked||!activeChat)return;
  settingsTarget=activeChat;
  const selected=chatPreference(settingsTarget);
- $('chatPreferencesTitle').textContent=displayName(settingsTarget)+' · Settings';
+ $('chatPreferencesTitle').textContent=displayName(settingsTarget)+(mode==='sound'?' · Sound':mode==='wallpaper'?' · Wallpaper':' · Settings');
  $('chatWallpaper').value=selected.wallpaper||'default';
  $('chatTone').value=selected.sound||'default';
  $('chatPreferencesNote').textContent='';
@@ -820,7 +819,6 @@ function updateChatLookPreview(){
  const choice=$('chatWallpaper').value;
  $('chatWallPreview').dataset.wallpaper=choice==='default'?appearance.wallpaper:choice;
 }
-$('chatPreferencesOpen').onclick=()=>fromDialog($('chatMenu'),()=>openChatPreferences('both'));
 $('chatWallpaperOpen').onclick=()=>fromDialog($('chatMenu'),()=>openChatPreferences('wallpaper'));
 $('chatSoundOpen').onclick=()=>fromDialog($('chatMenu'),()=>openChatPreferences('sound'));
 $('chatPreferencesClose').onclick=()=>{stopSound();$('chatPreferencesDialog').close();};

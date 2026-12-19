@@ -113,3 +113,5 @@ The main slide menu (☰) contains Settings, About, and Sign out for the authent
 
 ### Simplified voice recording and theme
 Theme is directly available in the main menu. Hold the microphone button to record and release to send a voice message. Slide left while holding or use Cancel/Escape to discard; recordings stop at 45 seconds. On keyboard or assistive activation, activate the mic once to record and again to send. Microphone permission is required; if released before permission is granted, hold again. Audio file attachments remain available via the attachment menu; the duplicate recording dialog is removed.
+
+The header now has a left ☰ app menu and right ☰ conversation menu. Search messages, Rename, Wallpaper, Sound, Clear history, Block/Unblock and owner Inbox are grouped in the conversation menu; the duplicate combined Chat settings action is removed.
