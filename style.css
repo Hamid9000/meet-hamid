@@ -347,3 +347,23 @@ aside h2 { font-size:25px;letter-spacing:-.8px; }
 .private-chat-id{font-size:10px!important;color:var(--muted);}
 :root[data-theme="dark"] .quick-message{color:var(--ink);}
 @media(max-width:650px){.welcome-card{padding:19px;}.quick-message{padding:9px 12px;}.chat-tools #renameChat{padding:6px;font-size:11px;}}
+
+.chat-avatar{border:0;padding:0;overflow:hidden;cursor:pointer;}
+.chat-avatar:hover:not(:disabled){outline:2px solid var(--accent);background:var(--avatar);}
+.chat-avatar img,.inbox-avatar img,.welcome-avatar img,.profile-preview img{width:100%;height:100%;object-fit:cover;display:block;}
+.inbox-avatar,.welcome-avatar{overflow:hidden;}
+.profile-preview{width:96px;height:96px;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:var(--avatar);color:var(--avatar-ink);font-size:32px;font-weight:700;margin:8px auto;}
+.typing-status{flex:0 0 auto;padding:4px 23px;color:var(--accent);font-size:12px;font-weight:600;background:var(--panel);}
+.read-tick{font-size:13px;color:var(--muted);letter-spacing:-2px;padding-right:2px;}
+.read-tick.seen{color:#167ec0;font-weight:750;}
+:root[data-theme="dark"] .read-tick.seen{color:#69c7ff;}
+@media(min-width:651px){
+ .shell:has(.workspace.owner:not([hidden])){flex-direction:row;}
+ .shell:has(.workspace.owner:not([hidden])) .workspace{height:100%;min-width:0;flex:1;}
+ .shell:has(.workspace.owner:not([hidden])) .top{width:67px;flex:0 0 67px;height:100%;flex-direction:column;align-items:center;padding:15px 9px;gap:12px;background:var(--panel);border-right:1px solid var(--line);border-bottom:0;}
+ .shell:has(.workspace.owner:not([hidden])) .top .brand{display:none;}
+ .shell:has(.workspace.owner:not([hidden])) .top .status{font-size:0;margin:auto 0 0;}
+ .shell:has(.workspace.owner:not([hidden])) .top .status::before{width:9px;height:9px;}
+}
+.shell:has(.workspace:not(.owner):not([hidden])) .top{display:none;}
+@media(max-width:650px){.shell:has(.workspace.owner.chat-open:not([hidden])) .top{display:none;}.typing-status{padding:3px 12px;}.chat-tools #renameChat{padding:5px;}.chat-avatar{min-width:38px;}}

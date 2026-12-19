@@ -91,3 +91,6 @@ Backend source: `supabase/functions/chat-media/index.ts`. Database provisioning 
 ## Deployment
 
 The website is published from the `main` branch using GitHub Pages. Changes committed to the website files are deployed automatically once the Pages build completes. The existing visitor short link does not need to change when the website is updated.
+
+### Shared chat settings
+Both participants see the same title (default Stranger) and shared profile photo. Tap Rename or the chat avatar to change them. Existing private owner nicknames are kept separately and not automatically exposed. Changes, typing and read receipts sync periodically while the app is visible. One tick means sent; two blue ticks indicate the other side reported the message seen. Changing/removing a photo does not automatically remove the old private upload. App name/settings appear in the sidebar and chat settings menu.
