@@ -215,7 +215,7 @@ function syncSend() {
   $('chatSubline').textContent=activeChat?(admin&&chats[activeChat]?.blocked?'Blocked':(connected?'Shared chat':'Connecting…')):'Select a chat';
   $('searchOpen').disabled = !activeChat;
   $('newChat').hidden = admin;
-  $('visitorMenuOpen').hidden=admin; $('chatSettings').hidden=!admin; $('settingsPin').hidden=admin;
+  $('visitorMenuOpen').hidden=admin; $('chatSettings').hidden=!admin; $('settingsPin').hidden=false;
   $('clearHistory').disabled=!activeChat; $('drawerClear').disabled=!activeChat; $('drawerStatus').textContent=connected?'Online':'Offline / connecting';
   $('renameChat').hidden=!activeChat;
   $('renameChat').disabled=disabled||!connected;
@@ -342,7 +342,7 @@ function selectChat(id) {
 }
 function renderList() {
   const count = [...unread.values()].reduce((sum, n) => sum + n, 0);
-  document.title = (count ? '(' + count + ') ' : '') + 'Meet Hamid — Inbox';
+  document.title = locked ? 'Meet Hamid — Locked' : (count ? '(' + count + ') ' : '') + 'Meet Hamid — Inbox';
   $('inboxCount').textContent = count ? String(count) : '';
   $('inboxCount').hidden = !count;
   if (navigator.setAppBadge && count) navigator.setAppBadge(count).catch(()=>{});
@@ -505,7 +505,7 @@ $('backToInbox').onclick = () => {
   renderList();
   syncSend();
 };
-document.addEventListener('visibilitychange',()=>{if(document.hidden){stopTyping();if(!admin&&pinRecord) lockChat();return;}lastInteraction=Date.now();if(admin&&auth?.currentUser?.uid===adminUid){if(activeChat)markRead(activeChat);refreshUnread();renderList();void refreshList(true);}void refreshActive(true);void markSeen();});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){stopTyping();if(pinRecord) lockChat();return;}lastInteraction=Date.now();if(admin&&auth?.currentUser?.uid===adminUid){if(activeChat&&!locked)markRead(activeChat);refreshUnread();renderList();void refreshList(true);}void refreshActive(true);void markSeen();});
 window.addEventListener('focus',()=>{lastInteraction=Date.now();void refreshActive(true);void markSeen();});
 function isFirstMessage(target){
   const messages=admin?chats[target]?.messages:currentMessages;
@@ -588,7 +588,8 @@ async function sendText(text,clearDraft=true){
  finally{sending=false;syncSend();}
 }
 $('messageForm').addEventListener('submit',event=>{event.preventDefault();void sendText($('message').value);});
-$('settingsOpen').onclick=()=>{$('newChat').hidden=admin;$('settingsDialog').showModal();};
+function openSettings(){if(locked)return;$('newChat').hidden=admin;$('settingsDialog').showModal();}
+$('settingsOpen').onclick=()=>openAppDrawer();
 $('settingsClose').onclick=()=>$('settingsDialog').close();
 $('themeSelect').onchange=()=>{appearance.theme=$('themeSelect').value;saveAppearance();};
 $('wallpaperSelect').onchange=()=>{appearance.wallpaper=$('wallpaperSelect').value;saveAppearance();};
@@ -629,7 +630,7 @@ function openMedia(voice){closePickers();$('mediaError').textContent='';$('media
 $('linkAttach').onclick=()=>openMedia(false);
 $('voiceAttach').onclick=()=>openMedia(true);
 $('voiceOpen').onclick=()=>openMedia(true);
-$('chatSettings').onclick=()=>$('settingsOpen').click();
+$('chatSettings').onclick=()=>openAppDrawer();
 document.addEventListener('pointerdown',event=>{if(!event.target.closest('.composer-zone'))closePickers();});
 document.addEventListener('keydown',event=>{if(event.key==='Escape')closePickers();});
 $('mediaClose').onclick=()=>$('mediaDialog').close();
@@ -651,7 +652,7 @@ function readLocal(key,fallback){try{return JSON.parse(localStorage.getItem(key)
 const roleKey='meet-hamid-'+(admin?'owner':'visitor')+'-';
 const notificationKey=roleKey+'notifications-v2', clearKey=roleKey+'history-v2', pinKey=roleKey+'pin-v2';
 let notificationPrefs={enabled:admin&&typeof Notification!=='undefined'&&Notification.permission==='granted',sound:'chime',...readLocal(notificationKey,{})};
-let cleared=readLocal(clearKey,{}), pinRecord=admin?null:readLocal(pinKey,null), locked=false, pinBusy=false, unlockFailures=0, retryAt=0;
+let cleared=readLocal(clearKey,{}), pinRecord=readLocal(pinKey,null), locked=false, pinBusy=false, unlockFailures=0, retryAt=0;
 let visitorReceived=new Set(), visitorInitialized=false, soundContext;
 function writeLocal(key,value){localStorage.setItem(key,JSON.stringify(value));}
 function visibleEntries(messages,id){const cut=cleared[id];return sorted(messages).filter(([key,m])=>!cut||m.createdAt>cut.time||(m.createdAt===cut.time&&key>cut.key));}
@@ -709,17 +710,26 @@ $('notificationTest').onclick=async()=>{
   $('notificationNote').textContent=(sent?'Test notification sent.':'Browser notification unavailable. ') +(sounded?' Sound played.':notificationPrefs.sound==='off'?' Sound is silent.':' Sound unavailable; tap again.');
 };
 function fromDialog(source,action){if(source.open)source.close();action();}
-$('visitorMenuOpen').onclick=()=>{if(!locked){$('drawerLockNow').hidden=!pinRecord;$('visitorDrawer').showModal();}};
+function openAppDrawer(){
+ if(locked)return;
+ $('drawerLockNow').hidden=!pinRecord;
+ $('drawerSignOut').hidden=!admin||auth?.currentUser?.uid!==adminUid;
+ $('drawerClear').disabled=!activeChat;
+ $('aboutRole').textContent=admin?'Your private owner inbox. Messages and attachments are stored online and are not end-to-end encrypted.':'Return in the same browser for replies. Messages and attachments are stored online and are not end-to-end encrypted.';
+ if(!$('visitorDrawer').open)$('visitorDrawer').showModal();
+}
+$('visitorMenuOpen').onclick=openAppDrawer;
+$('drawerSignOut').onclick=()=>fromDialog($('visitorDrawer'),()=>{if(admin&&auth?.currentUser?.uid===adminUid)$('signOut').click();});
 $('drawerClose').onclick=()=>$('visitorDrawer').close();
 $('visitorDrawer').onclick=e=>{if(e.target===$('visitorDrawer')){const b=e.target.getBoundingClientRect();if(e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)e.target.close();}};
-$('drawerSettings').onclick=()=>fromDialog($('visitorDrawer'),()=>$('settingsOpen').click());
+$('drawerSettings').onclick=()=>fromDialog($('visitorDrawer'),openSettings);
 $('drawerNotifications').onclick=()=>fromDialog($('visitorDrawer'),openNotifications);
 $('drawerClear').onclick=()=>fromDialog($('visitorDrawer'),clearChatHistory);
 $('drawerAbout').onclick=()=>{const p=$('aboutContent');p.hidden=!p.hidden;$('drawerAbout').setAttribute('aria-expanded',String(!p.hidden));};
 $('settingsNotifications').onclick=()=>fromDialog($('settingsDialog'),openNotifications);
 $('clearHistory').onclick=()=>fromDialog($('settingsDialog'),clearChatHistory);
 function openPinSettings(){
- if(admin||locked)return;
+ if(locked)return;
  const exists=!!pinRecord;$('oldPinLabel').hidden=!exists;$('oldPin').required=exists;$('pinRemove').hidden=!exists;
  $('pinSetupForm').reset();$('pinNote').textContent='';$('pinSettings').showModal();
 }
@@ -751,8 +761,8 @@ $('pinRemove').onclick=async()=>{
  catch(error){$('pinNote').textContent=error.message;}finally{pinControls(false);}
 };
 function lockChat(){
- if(admin||!pinRecord||locked)return;
- locked=true;stopTyping();closePickers();
+ if(!pinRecord||locked)return;
+ locked=true;document.title='Meet Hamid — Locked';stopTyping();closePickers();
  document.documentElement.classList.add('chat-locked');
  document.querySelectorAll('dialog[open]').forEach(d=>{if(d.id!=='lockScreen')d.close();});
  $('unlockPin').value='';$('unlockNote').textContent='Your chat is hidden until you unlock it.';
@@ -767,11 +777,11 @@ $('unlockForm').onsubmit=async e=>{
  pinControls(true);
  try{
   if(!await correctPin($('unlockPin').value)){unlockFailures++;if(unlockFailures>=5){retryAt=Date.now()+30000;unlockFailures=0;}$('unlockNote').textContent='Incorrect PIN.';$('unlockPin').value='';return;}
-  unlockFailures=0;retryAt=0;locked=false;$('unlockPin').value='';$('lockScreen').close();document.documentElement.classList.remove('chat-locked');syncSend();void markSeen();
+  unlockFailures=0;retryAt=0;locked=false;$('unlockPin').value='';$('lockScreen').close();document.documentElement.classList.remove('chat-locked');syncSend();if(admin){if(activeChat)markRead(activeChat);refreshUnread();renderList();}else document.title='Meet Hamid — Private messages';void markSeen();
  }catch{$('unlockNote').textContent='Could not verify PIN.';}finally{pinControls(false);}
 };
-window.addEventListener('pagehide',()=>{if(!admin&&pinRecord)lockChat();});
-window.addEventListener('storage',event=>{if(!admin&&event.key===pinKey&&event.newValue){pinRecord=readLocal(pinKey,null);if(pinRecord)lockChat();}});
-if(!admin&&pinRecord)lockChat();
+window.addEventListener('pagehide',()=>{if(pinRecord)lockChat();});
+window.addEventListener('storage',event=>{if(event.key===pinKey&&event.newValue){pinRecord=readLocal(pinKey,null);if(pinRecord)lockChat();}});
+if(pinRecord)lockChat();
 start().catch(fail);
 
