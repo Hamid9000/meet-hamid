@@ -35,7 +35,7 @@ let visitorName = '', visitorLoaded = false;
 const readStorageKey = 'meet-hamid-owner-read-v1';
 let readMarkers = {};
 try { readMarkers = JSON.parse(localStorage.getItem(readStorageKey) || '{}') || {}; } catch {}
-const privacy = 'Messages are stored online and are visible to you and the inbox owner. Avoid sharing sensitive information.';
+const privacy = 'Messages are visible to you and the owner. Return in the same browser for replies.';
 const sorted = value => Object.entries(value || {}).sort((a, b) =>
   (a[1].createdAt || 0) - (b[1].createdAt || 0) || a[0].localeCompare(b[0]));
 const shortId = id => id.slice(0, 8);
@@ -107,7 +107,8 @@ function selectChat(id) {
   markRead(id);
   $('workspace').classList.add('chat-open');
   $('chatTitle').textContent = displayName(id);
-  $('chatHint').textContent = 'Chat ' + shortId(id) + ' · Visitor-provided name';
+  $('chatHint').hidden = true;
+  $('chatHint').textContent = '';
   renderMessages(chats[id]?.messages);
   renderList();
   syncSend();
@@ -205,7 +206,8 @@ async function start() {
       $('login').hidden = true;
       $('workspace').hidden = false;
       $('chatTitle').textContent = 'Your inbox';
-      $('chatHint').textContent = 'Select a visitor to read their message and reply.';
+      $('chatHint').hidden = false;
+      $('chatHint').textContent = 'Select a conversation.';
       $('enableNotifications').hidden = typeof Notification === 'undefined';
       $('enableNotifications').textContent = typeof Notification !== 'undefined' && Notification.permission === 'granted' ? 'Test notifications' : 'Enable notifications';
       info('Notifications only work on supported browsers while this inbox is open.');
@@ -218,7 +220,8 @@ async function start() {
       if (!user.isAnonymous) { await signOut(auth); return; }
       activeChat = uid;
       $('workspace').hidden = false;
-      $('chatHint').textContent = 'Chat ' + shortId(uid) + ' · Return in this same browser to receive replies.';
+      $('chatHint').hidden = true;
+      $('chatHint').textContent = '';
       info(privacy);
       visitorLoaded = false;
       unsubscribe = onValue(ref(db, 'chats/' + uid), snapshot => {
@@ -226,7 +229,7 @@ async function start() {
         visitorName = typeof data.name === 'string' ? data.name : '';
         visitorLoaded = true;
         $('visitorNameField').hidden = !!visitorName;
-        $('chatTitle').textContent = visitorName ? 'Hi, ' + visitorName : 'Say hello.';
+        $('chatTitle').textContent = visitorName || 'Your name';
         renderMessages(data.messages);
         syncSend();
       }, fail);
@@ -259,7 +262,8 @@ $('backToInbox').onclick = () => {
   $('workspace').classList.remove('chat-open');
   $('message').value = '';
   $('chatTitle').textContent = 'Your inbox';
-  $('chatHint').textContent = 'Select a visitor to read their message and reply.';
+  $('chatHint').hidden = false;
+      $('chatHint').textContent = 'Select a conversation.';
   empty('Select a conversation to reply.');
   renderList();
   syncSend();
