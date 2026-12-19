@@ -325,3 +325,8 @@ aside h2 { font-size:25px;letter-spacing:-.8px; }
  .welcome-card{padding:20px;}
 }
 @media(max-height:420px){.attach-menu{max-height:62dvh;overflow:auto;}.emoji-panel{max-height:65dvh;}}
+
+.chat-heading .back-to-inbox{display:none;}
+@media(max-width:650px){.workspace.owner.chat-open .chat-heading .back-to-inbox{display:inline-grid;}}
+:root[data-wallpaper="mint"] .messages{background-image:repeating-linear-gradient(45deg,transparent 0 22px,#7caa9814 23px 24px,transparent 25px 46px),repeating-linear-gradient(-45deg,transparent 0 22px,#7caa9814 23px 24px,transparent 25px 46px);background-size:auto;}
+:root[data-theme="dark"][data-wallpaper="mint"] .messages{background-image:repeating-linear-gradient(45deg,transparent 0 22px,#86bfb013 23px 24px,transparent 25px 46px),repeating-linear-gradient(-45deg,transparent 0 22px,#86bfb013 23px 24px,transparent 25px 46px);}

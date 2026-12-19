@@ -129,9 +129,10 @@ function syncSend() {
   $('gifOpen').disabled = disabled || !connected || sending;
   $('voiceOpen').disabled = disabled || !connected || sending;
   if (disabled || sending) closePickers();
-  const name=admin?(activeChat?displayName(activeChat):'Inbox'):(visitorName||'Hamid');
+  $('backToInbox').hidden=!admin;
+  const name=admin?(activeChat?displayName(activeChat):'Inbox'):'Hamid';
   $('chatAvatar').textContent=initials(name);
-  $('chatSubline').textContent=admin?(activeChat?(chats[activeChat]?.blocked?'Blocked':'Private conversation'):'Select a chat'):(visitorName?'Chat with Hamid':'Private chat with Hamid');
+  $('chatSubline').textContent=admin?(activeChat?(chats[activeChat]?.blocked?'Blocked':'Private conversation'):'Select a chat'):(visitorName?'You: '+visitorName:'Private conversation');
   $('searchOpen').disabled = !activeChat;
   $('newChat').hidden = admin;
   $('blockChat').hidden = !admin || !activeChat;
@@ -373,7 +374,7 @@ async function start() {
         if (visitorBlocked) info('This chat is blocked by the owner.',true); else info(privacy);
         visitorLoaded = true;
         $('visitorNameField').hidden = !!visitorName;
-        $('chatTitle').textContent = visitorName || 'Your name';
+        $('chatTitle').textContent = 'Hamid';
         renderMessages(data.messages);
         syncSend();
       }, fail);
@@ -402,6 +403,7 @@ $('enableNotifications').onclick = async () => {
   } else info('Notifications were not enabled.', true);
 };
 $('backToInbox').onclick = () => {
+  if(!admin)return;
   activeChat = null;
   resetSearch();
   $('workspace').classList.remove('chat-open');
