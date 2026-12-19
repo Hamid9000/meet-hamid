@@ -104,3 +104,6 @@ Visitor and owner PIN lock (separate PINs per role and browser) hides the app sc
 
 ### Sound and wallpaper choices
 Both roles can choose 10 original short synthesized notification tones (five classic and five romantic/couple), or Silent. Use Listen to sound for a preview. Wallpaper settings offer the original five and 10 new classic/romantic abstract wallpapers with a preview. Preferences are stored locally; no external music files or paid services are needed.
+
+### Per-conversation preferences
+Tap ⚙ in a selected chat header to set its own wallpaper and incoming notification tone, preview each and reset to the app defaults. Settings are independent per conversation, role and browser; the other participant is not affected. Global Notifications On/Off remains the master switch, including for custom tones. Custom sound is selected using the ID of the actual incoming conversation, including when a different chat is open.

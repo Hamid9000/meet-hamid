@@ -423,3 +423,7 @@ html.chat-locked #lockScreen::backdrop{background:var(--panel);}
 .wallpaper-preview[data-wallpaper="sand"]{background-color:#f5efe4;}:root[data-theme="dark"] .wallpaper-preview[data-wallpaper="sand"]{background-color:#2e281e;}
 .wallpaper-preview[data-wallpaper="rose"]{background-color:#f9e8ee;}:root[data-theme="dark"] .wallpaper-preview[data-wallpaper="rose"]{background-color:#2c2028;}
 .wallpaper-preview[data-wallpaper="plain"]{background-color:#f8faf9;}:root[data-theme="dark"] .wallpaper-preview[data-wallpaper="plain"]{background-color:#121e19;}
+
+/* Keep per-conversation controls compact on small screens. */
+#chatPreferencesTitle{overflow-wrap:anywhere;min-width:0;}
+@media(max-width:650px){#chatPreferencesOpen{font-size:19px;min-width:28px;width:28px;padding:0;}.chat-heading{gap:5px;}.chat-tools #blockChat{padding:5px;font-size:11px;}}

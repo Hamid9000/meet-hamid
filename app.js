@@ -75,7 +75,7 @@ async function showOwnerNotification(test = false) {
     return true;
   } catch (error) { console.warn('Notification:', error); return false; }
 }
-async function notifyOwner() { await notifyIncoming(); }
+async function notifyOwner(chatId) { await notifyIncoming(chatId); }
 let chats = {}, received = new Set(), unread = new Map(), initialized = false;
 let visitorName = '', visitorLoaded = false, visitorBlocked = false;
 let sharedChats=new Map(), nameTarget=null, nameSaving=false, profileTarget=null, profileSaving=false;
@@ -170,12 +170,19 @@ const emojiGroups = [
 const settingsKey = 'meet-hamid-appearance-v1';
 let appearance = {theme:'system',wallpaper:'mint'};
 try { appearance = {...appearance,...JSON.parse(localStorage.getItem(settingsKey)||'{}')}; } catch {}
+const chatPrefsKey='meet-hamid-'+(admin?'owner':'visitor')+'-conversation-preferences-v1';
+let conversationPrefs=readLocal(chatPrefsKey,{}), settingsTarget=null;
+function chatPreference(id){return id&&Object.hasOwn(conversationPrefs,id)?conversationPrefs[id]:{};}
+function chatWallpaperFor(id){return chatPreference(id).wallpaper||appearance.wallpaper;}
+function chatSoundFor(id){return chatPreference(id).sound||notificationPrefs.sound;}
 const prefersDark = matchMedia('(prefers-color-scheme: dark)');
 function applyAppearance() {
   const theme = ['system','light','dark'].includes(appearance.theme) ? appearance.theme : 'system';
   const wallpaper = ["mint","ocean","sand","rose","plain","slate","sky","forest","lavender","midnight","heart","blush","sunset","peach","starlove"].includes(appearance.wallpaper) ? appearance.wallpaper : 'mint';
   document.documentElement.dataset.theme = theme === 'system' ? (prefersDark.matches ? 'dark' : 'light') : theme;
-  document.documentElement.dataset.wallpaper = wallpaper;
+  const requested=chatWallpaperFor(activeChat);
+  const validWallpapers=Array.from($('wallpaperSelect').options,o=>o.value);
+  document.documentElement.dataset.wallpaper = validWallpapers.includes(requested)?requested:wallpaper;
   $('themeSelect').value = theme;
   $('wallpaperSelect').value = wallpaper;
   $('wallpaperPreview').dataset.wallpaper = wallpaper;
@@ -202,6 +209,8 @@ function fail(error) {
   $('setup').textContent = error instanceof Error ? error.message : String(error);
 }
 function syncSend() {
+  applyAppearance();
+  $('chatPreferencesOpen').disabled=!activeChat||locked;
   const disabled = locked || !activeChat || (!admin && (visitorBlocked || !visitorLoaded));
   $('send').disabled = !connected || disabled || sending;
   $('message').disabled = disabled;
@@ -387,7 +396,7 @@ function receiveChats(snapshot) {
     for (const [key, message] of sorted(chat.messages)) {
       const identifier = id + '/' + key;
       if (initialized && !received.has(identifier) && message.sender === 'visitor') {
-        void notifyOwner();
+        void notifyOwner(id);
       }
       received.add(identifier);
     }
@@ -465,7 +474,7 @@ async function start() {
         visitorName = typeof data.name === 'string' ? data.name : '';
         visitorBlocked = data.blocked === true;
         if (visitorBlocked) info('This chat is blocked by the owner.',true); else info(privacy);
-        for(const [key,msg] of sorted(data.messages)) { if(visitorInitialized && !visitorReceived.has(key) && msg.sender==='admin') void notifyIncoming(); visitorReceived.add(key); }
+        for(const [key,msg] of sorted(data.messages)) { if(visitorInitialized && !visitorReceived.has(key) && msg.sender==='admin') void notifyIncoming(uid); visitorReceived.add(key); }
         visitorInitialized=true;
         visitorLoaded = true;
         // Name is optional and can be added after the first message.
@@ -664,7 +673,6 @@ function clearChatHistory(){
   info('Chat history cleared on this browser.');
 }
 function prepareSound(){
-  if(notificationPrefs.sound==='off')return;
   try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;if(!soundContext)soundContext=new AC();if(soundContext.state==='suspended')void soundContext.resume().catch(()=>{});}catch{}
 }
 // Original short notification melodies; frequencies in Hz, onset and duration in seconds.
@@ -685,11 +693,11 @@ function stopSound(){
   for(const node of activeSoundNodes)try{node.stop();}catch{}
   activeSoundNodes=[];
 }
-function playSound(){
+function playSound(sound=notificationPrefs.sound){
   stopSound();
-  if(notificationPrefs.sound==='off'||!soundContext||soundContext.state!=='running')return false;
+  if(sound==='off'||!soundContext||soundContext.state!=='running')return false;
   try{
-    const notes=soundLibrary[notificationPrefs.sound]||soundLibrary.chime;
+    const notes=soundLibrary[sound]||soundLibrary.chime;
     const start=soundContext.currentTime+.015;
     for(const [frequency,delay,duration] of notes){
       const o=soundContext.createOscillator(),g=soundContext.createGain(),t=start+delay;
@@ -707,9 +715,9 @@ function playSound(){
 }
 document.addEventListener('pointerdown',prepareSound,{passive:true});
 document.addEventListener('keydown',prepareSound);
-async function notifyIncoming(){
+async function notifyIncoming(chatId){
   if(!notificationPrefs.enabled)return;
-  playSound();
+  playSound(chatSoundFor(chatId));
   if(document.hidden||locked||!document.hasFocus())await showOwnerNotification();
 }
 function saveNotificationPrefs(){try{writeLocal(notificationKey,notificationPrefs);}catch{}}
@@ -749,6 +757,44 @@ $('visitorMenuOpen').onclick=openAppDrawer;
 $('drawerSignOut').onclick=()=>fromDialog($('visitorDrawer'),()=>{if(admin&&auth?.currentUser?.uid===adminUid)signOut(auth).catch(fail);});
 $('drawerClose').onclick=()=>$('visitorDrawer').close();
 $('visitorDrawer').onclick=e=>{if(e.target===$('visitorDrawer')){const b=e.target.getBoundingClientRect();if(e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)e.target.close();}};
+function openChatPreferences(){
+ if(locked||!activeChat)return;
+ settingsTarget=activeChat;
+ const selected=chatPreference(settingsTarget);
+ $('chatPreferencesTitle').textContent=displayName(settingsTarget)+' · Settings';
+ $('chatWallpaper').value=selected.wallpaper||'default';
+ $('chatTone').value=selected.sound||'default';
+ $('chatPreferencesNote').textContent='';
+ updateChatLookPreview();
+ $('chatPreferencesDialog').showModal();
+}
+function updateChatLookPreview(){
+ const choice=$('chatWallpaper').value;
+ $('chatWallPreview').dataset.wallpaper=choice==='default'?appearance.wallpaper:choice;
+}
+$('chatPreferencesOpen').onclick=openChatPreferences;
+$('chatPreferencesClose').onclick=()=>{stopSound();$('chatPreferencesDialog').close();};
+$('chatPreferencesDialog').addEventListener('close',stopSound);
+$('chatWallpaper').onchange=updateChatLookPreview;
+$('chatTone').onchange=stopSound;
+$('chatTonePreview').onclick=async()=>{
+ const value=$('chatTone').value==='default'?notificationPrefs.sound:$('chatTone').value;
+ prepareSound();if(soundContext?.state==='suspended')try{await soundContext.resume();}catch{}
+ const played=playSound(value);$('chatPreferencesNote').textContent=played?'Playing selected sound.':value==='off'?'Silent selected.':'Sound unavailable; tap again.';
+};
+function saveChatPreferences(reset=false){
+ if(locked||!settingsTarget||settingsTarget!==activeChat){$('chatPreferencesNote').textContent='Select this conversation again.';return;}
+ const entry={};
+ const wallpaper=$('chatWallpaper').value,tone=$('chatTone').value;
+ if(!reset&&wallpaper!=='default'&&Array.from($('wallpaperSelect').options,o=>o.value).includes(wallpaper))entry.wallpaper=wallpaper;
+ if(!reset&&tone!=='default'&&(tone==='off'||Object.hasOwn(soundLibrary,tone)))entry.sound=tone;
+ const next={...conversationPrefs};
+ if(Object.keys(entry).length)next[settingsTarget]=entry;else delete next[settingsTarget];
+ try{writeLocal(chatPrefsKey,next);conversationPrefs=next;applyAppearance();$('chatPreferencesDialog').close();info(reset?'Chat settings reset.':'Chat settings saved.');}
+ catch{$('chatPreferencesNote').textContent='Could not save on this browser.';}
+}
+$('chatPreferencesSave').onclick=()=>saveChatPreferences();
+$('chatPreferencesReset').onclick=()=>saveChatPreferences(true);
 $('drawerSettings').onclick=()=>fromDialog($('visitorDrawer'),openSettings);
 $('drawerNotifications').onclick=()=>fromDialog($('visitorDrawer'),openNotifications);
 $('drawerClear').onclick=()=>fromDialog($('visitorDrawer'),clearChatHistory);
