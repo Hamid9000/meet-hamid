@@ -34,14 +34,16 @@
   </section>
   <section id="workspace" hidden class="workspace">
     <aside id="sidebar" hidden>
-      <div class="sidehead"><h2>Inbox</h2><button id="signOut" class="secondary">Sign out</button></div>
+      <div class="sidehead"><h2>Inbox <span id="inboxCount" class="inbox-count" hidden></span></h2><button id="signOut" class="secondary">Sign out</button></div>
       <button id="enableNotifications" class="secondary notifications" hidden>Enable notifications while open</button>
       <div id="conversations" aria-label="Conversations"></div>
     </aside>
     <section class="chat" aria-label="Chat">
       <div class="chathead">
+        <button id="backToInbox" class="secondary back-to-inbox" type="button">← Inbox</button>
         <h1 id="chatTitle">Say hello.</h1>
         <p id="chatHint">No sign-up needed. Return in the same browser to see replies.</p>
+        <label id="visitorNameField" class="visitor-name" hidden>Your name or nickname<input id="visitorName" type="text" maxlength="60" autocomplete="nickname" placeholder="Enter name"></label>
       </div>
       <div id="messages" class="messages" role="log" aria-live="polite"></div>
       <form id="messageForm" class="compose">
