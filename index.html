@@ -13,7 +13,7 @@
       document.head.append(manifest);
     }
   </script>
-  <link rel="stylesheet" href="style.css?v=split-menu9">
+  <link rel="stylesheet" href="style.css?v=voice-hold10">
 </head>
 <body>
 <main class="shell">
@@ -61,15 +61,15 @@
         <button type="button" data-accept="image/jpeg,image/png,image/webp,image/gif"><span class="menu-icon photo">▧</span>Photos &amp; GIFs</button>
         <button type="button" id="cameraAttach"><span class="menu-icon camera">◉</span>Camera</button>
         <button type="button" data-accept="audio/*"><span class="menu-icon audio">♫</span>Audio file</button>
-        <button type="button" id="voiceAttach"><span class="menu-icon voice"><svg class="composer-glyph" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5.5 11v1a6.5 6.5 0 0 0 13 0v-1M12 18.5V22M9 22h6"/></svg></span>Voice message</button>
         <button type="button" id="linkAttach"><span class="menu-icon link">↗</span>GIF or file link</button>
       </div>
       <input id="quickFile" type="file" class="visually-hidden" tabindex="-1" aria-hidden="true">
       <input id="cameraFile" type="file" accept="image/*" capture="environment" class="visually-hidden" tabindex="-1" aria-hidden="true">
+      <div id="voiceRecordingBar" class="voice-recording-bar" hidden><span class="record-dot" aria-hidden="true"></span><span id="voiceRecordingStatus" role="status">Recording…</span><span id="voiceElapsed" aria-hidden="true">0:00</span><button id="voiceCancel" class="secondary" type="button">Cancel</button></div>
       <form id="messageForm" class="compose">
         <div class="compose-tools"><button type="button" class="icon-button media-toggle" id="gifOpen" title="Attachments" aria-label="Attachments" aria-expanded="false"><svg class="composer-glyph" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 13.5l6.8-6.8a3 3 0 0 1 4.2 4.2l-9 9a5 5 0 0 1-7.1-7.1l9-9"/><path d="m9 13.5-1.4 1.4a1.5 1.5 0 0 0 2.1 2.1l7.4-7.4"/></svg></button><button type="button" class="icon-button emoji-toggle" id="emojiOpen" title="Emoji" aria-label="Open emoji picker" aria-expanded="false">☺</button></div>
         <textarea id="message" placeholder="Type a message" aria-label="Message" rows="1" maxlength="1000" required></textarea>
-        <button type="button" id="voiceOpen" class="icon-button" title="Record voice" aria-label="Record voice"><svg class="composer-glyph" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5.5 11v1a6.5 6.5 0 0 0 13 0v-1M12 18.5V22M9 22h6"/></svg></button><button id="send" type="submit" disabled aria-label="Send message" title="Send message">➤</button>
+        <button type="button" id="voiceOpen" class="icon-button" title="Hold to record, release to send" aria-label="Hold to record voice, release to send"><svg class="composer-glyph" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5.5 11v1a6.5 6.5 0 0 0 13 0v-1M12 18.5V22M9 22h6"/></svg></button><button id="send" type="submit" disabled aria-label="Send message" title="Send message">➤</button>
       </form>
       </div>
       <p id="info" class="info" role="status">Messages are stored online and are visible to you and the inbox owner. Avoid sharing sensitive information.</p>
@@ -80,6 +80,7 @@
   <div class="drawer-header"><div class="mark" aria-hidden="true">H</div><strong id="drawerName">Meet Hamid</strong><button id="drawerClose" class="icon-button" type="button" aria-label="Close menu">×</button></div>
   <nav class="drawer-nav" aria-label="App menu">
     <button id="drawerSettings" type="button">⚙ <span>Settings</span></button>
+    <label class="drawer-theme">Theme<select id="themeSelect"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
     <button id="drawerSignOut" type="button" hidden>↪ <span>Sign out</span></button>
     <button id="drawerAbout" type="button" aria-expanded="false" aria-controls="aboutContent">ⓘ <span>About</span></button>
   </nav>
@@ -136,7 +137,7 @@
 </dialog>
 <dialog id="settingsDialog" class="settings-dialog">
   <div class="dialog-head"><h2>Meet Hamid · Settings</h2><button type="button" id="settingsClose" class="icon-button" aria-label="Close settings">×</button></div>
-  <label>Theme<select id="themeSelect"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
+  
   <label>Chat wallpaper<select id="wallpaperSelect"><optgroup label="Original wallpapers"><option value="mint">Mint</option><option value="ocean">Ocean</option><option value="sand">Sand</option><option value="rose">Rose</option><option value="plain">Plain</option></optgroup><optgroup label="Classic wallpapers"><option value="slate">Slate waves</option><option value="sky">Cloud sky</option><option value="forest">Forest mist</option><option value="lavender">Lavender</option><option value="midnight">Midnight stars</option></optgroup><optgroup label="Romantic &amp; couple wallpapers"><option value="heart">Little hearts</option><option value="blush">Blush glow</option><option value="sunset">Sunset together</option><option value="peach">Peach bloom</option><option value="starlove">Starlit love</option></optgroup></select></label>
   <div id="wallpaperPreview" class="wallpaper-preview" aria-hidden="true"><span>Hello!</span><span>Hey 😊</span></div>
   <button type="button" id="settingsNotifications" class="secondary">Notifications &amp; sound</button>
@@ -165,11 +166,7 @@
   <div class="media-options">
     <label class="secondary upload-control" for="mediaFile">📎 Upload photo or file</label>
     <input type="file" id="mediaFile" class="visually-hidden" accept="image/jpeg,image/png,image/webp,image/gif,application/pdf,.txt,.docx,.xlsx,.pptx,audio/*">
-    <button type="button" class="secondary" id="recordVoice">🎙 Record voice</button>
-    <button type="button" class="secondary" id="stopVoice" hidden>Stop recording</button>
-    <audio id="voicePreview" controls hidden></audio>
-    <button type="button" id="sendVoice" hidden>Send voice message</button>
-    <p class="dialog-note" id="recordStatus">Files up to 5 MB. Voice recordings up to 45 seconds.</p>
+    <p class="dialog-note" id="recordStatus">Files up to 5 MB.</p>
   </div>
   <label>GIF or file URL<input id="mediaUrl" type="url" placeholder="https://…" maxlength="1000"></label>
   <p class="dialog-note">Or paste an existing HTTPS link.</p>
@@ -190,6 +187,6 @@
   window.addEventListener('resize', syncChatHeight);
   syncChatHeight();
 </script>
-<script type="module" src="app.js?v=split-menu9"></script>
+<script type="module" src="app.js?v=voice-hold10"></script>
 </body>
 </html>

@@ -438,3 +438,13 @@ html.chat-locked #lockScreen::backdrop{background:var(--panel);}
 .chat-menu .dialog-head h2{font-size:17px;overflow-wrap:anywhere;min-width:0;}
 #chatMoreOpen{font-size:25px;}
 @media(max-width:650px){.chat-menu{inset:58px 10px auto auto;max-height:calc(100dvh - 74px);}}
+
+/* Compact hold-to-record control and app theme selector */
+.drawer-theme{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;color:var(--ink);font-size:14px;font-weight:600;}
+.drawer-theme select{max-width:135px;padding:7px 9px;min-height:35px;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:9px;font-size:13px;}
+#voiceOpen{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;}
+#voiceOpen.recording{background:#b72e44;color:#fff;border-radius:50%;}
+.voice-recording-bar{display:flex;align-items:center;gap:9px;min-height:40px;margin-bottom:7px;padding:7px 10px;background:var(--surface);border:1px solid var(--line);border-radius:12px;font-size:12px;color:var(--ink);}
+.voice-recording-bar #voiceRecordingStatus{flex:1;min-width:0;}.record-dot{width:9px;height:9px;border-radius:50%;background:#d44052;flex-shrink:0;animation:recordPulse 1s ease-in-out infinite;}
+#voiceElapsed{font-variant-numeric:tabular-nums;color:var(--muted);}.voice-recording-bar button{padding:5px 9px;}
+@keyframes recordPulse{50%{opacity:.4;}}@media(prefers-reduced-motion:reduce){.record-dot{animation:none;}}

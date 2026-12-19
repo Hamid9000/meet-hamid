@@ -216,6 +216,7 @@ function syncSend() {
   $('message').disabled = disabled;
   $('emojiOpen').disabled = disabled;
   $('gifOpen').disabled = disabled || !connected || sending;
+  if(recordSession&&(disabled||!connected||recordSession.target!==activeChat))cancelVoice();
   $('voiceOpen').disabled = disabled || !connected || sending;
   if (disabled || sending) closePickers();
   const name=activeChat?displayName(activeChat):'Inbox';
@@ -522,7 +523,7 @@ async function writeChatMessage(target,text) {
   await set(messageRef,{sender:admin?'admin':'visitor',text,createdAt:serverTimestamp()});
 }
 async function uploadAttachment(file) {
-  if (!file || !activeChat || !connected || sending || (!admin && (visitorBlocked||visitorLocalBlocked()))) return;
+  if (recordSession || !file || !activeChat || !connected || sending || (!admin && (visitorBlocked||visitorLocalBlocked()))) return;
   if (file.size<1 || file.size>5*1024*1024) {info('Choose a file up to 5 MB.',true);return;}
   const target=activeChat,user=auth.currentUser,first=isFirstMessage(target);lastInteraction=Date.now();
   sending=true;syncSend();info('Uploading attachment…');
@@ -538,52 +539,85 @@ async function uploadAttachment(file) {
     info('Could not send attachment: '+error.message,true);
   }finally{sending=false;syncSend();}
 }
-let recorder,recordStream,recordTimer,recordedFile,recordPreviewUrl,recordGeneration=0,recordChunks=[];
-function clearRecording(){
-  recordGeneration++;
-  clearTimeout(recordTimer);
-  if(recorder&&recorder.state!=='inactive')recorder.stop();
-  recordStream?.getTracks().forEach(track=>track.stop());
-  recorder=null;recordStream=null;recordedFile=null;
-  if(recordPreviewUrl)URL.revokeObjectURL(recordPreviewUrl);
-  recordPreviewUrl=null;
-  $('voicePreview').removeAttribute('src');$('voicePreview').hidden=true;
-  $('sendVoice').hidden=true;$('stopVoice').hidden=true;$('recordVoice').disabled=false;
-  $('recordStatus').textContent='Files up to 5 MB. Voice recordings up to 45 seconds.';
+// A single voice capture path: hold the mic, release to send, swipe left to cancel.
+let recordSession=null;
+const voiceButton=$('voiceOpen');
+function recordingUI(session,status){
+ $('voiceRecordingBar').hidden=!session;
+ voiceButton.classList.toggle('recording',!!session);
+ voiceButton.setAttribute('aria-pressed',String(!!session));
+ if(session){$('voiceRecordingStatus').textContent=status;$('voiceElapsed').textContent='0:00';}
 }
-$('mediaDialog').addEventListener('close',clearRecording);
+function stopVoiceTracks(session){session?.stream?.getTracks().forEach(track=>track.stop());}
+function cancelVoice(message=''){
+ const session=recordSession;if(!session)return;
+ recordSession=null;clearTimeout(session.limit);clearInterval(session.ticker);
+ if(session.recorder&&session.recorder.state!=='inactive')try{session.recorder.stop();}catch{}
+ stopVoiceTracks(session);recordingUI(null);
+ if(message)info(message);
+}
+function finishVoice(){
+ const session=recordSession;if(!session)return;
+ if(!session.recorder||session.recorder.state!=='recording'){cancelVoice('Hold the microphone again after granting permission.');return;}
+ session.send=true;clearTimeout(session.limit);clearInterval(session.ticker);
+ $('voiceRecordingStatus').textContent='Sending voice…';
+ try{session.recorder.stop();stopVoiceTracks(session);}catch{cancelVoice('Could not finish recording.');}
+}
+async function beginVoice(pointerId=null,x=0){
+ if(recordSession||locked||!activeChat||!connected||sending||(!admin&&(visitorBlocked||visitorLocalBlocked()||!visitorLoaded)))return;
+ if(!navigator.mediaDevices?.getUserMedia||typeof MediaRecorder==='undefined'){info('Voice recording is unavailable in this browser.',true);return;}
+ closePickers();
+ const session={target:activeChat,user:auth.currentUser?.uid,pointerId,x,chunks:[],send:false,started:0};
+ recordSession=session;recordingUI(session,'Allow microphone access…');
+ try{
+  const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+  if(recordSession!==session||locked||activeChat!==session.target){stream.getTracks().forEach(t=>t.stop());return;}
+  session.stream=stream;
+  const types=['audio/webm;codecs=opus','audio/ogg;codecs=opus','audio/mp4'];
+  const type=types.find(t=>MediaRecorder.isTypeSupported(t));
+  session.recorder=new MediaRecorder(stream,type?{mimeType:type}:undefined);
+  session.recorder.ondataavailable=e=>{if(e.data.size)session.chunks.push(e.data);};
+  session.recorder.onerror=()=>{if(recordSession===session)cancelVoice('Microphone recording failed.');};
+  session.recorder.onstop=async()=>{
+    stopVoiceTracks(session);clearTimeout(session.limit);clearInterval(session.ticker);
+    if(recordSession!==session)return;
+    recordSession=null;recordingUI(null);
+    if(!session.send||activeChat!==session.target||auth.currentUser?.uid!==session.user||locked)return;
+    if(Date.now()-session.started<250||!session.chunks.length){info('Hold the microphone a little longer.',true);return;}
+    const mime=(session.recorder.mimeType||session.chunks[0]?.type||'audio/webm').split(';')[0];
+    const extension=mime.includes('ogg')?'ogg':mime.includes('mp4')?'m4a':'webm';
+    const file=new File(session.chunks,'Voice message.'+extension,{type:mime});
+    await uploadAttachment(file);
+  };
+  session.recorder.start();session.started=Date.now();
+  recordingUI(session,pointerId===null?'Recording… tap mic to send':'Recording… slide left to cancel');
+  session.ticker=setInterval(()=>{if(recordSession===session)$('voiceElapsed').textContent='0:'+String(Math.min(45,Math.floor((Date.now()-session.started)/1000))).padStart(2,'0');},250);
+  session.limit=setTimeout(()=>{if(recordSession===session)finishVoice();},45000);
+ }catch(error){if(recordSession===session){cancelVoice();info('Microphone unavailable or permission denied.',true);}}
+}
+voiceButton.addEventListener('pointerdown',event=>{
+ if(event.button!==0||!event.isPrimary||voiceButton.disabled)return;
+ event.preventDefault();
+ if(recordSession){if(recordSession.pointerId===null)finishVoice();return;}
+ try{voiceButton.setPointerCapture(event.pointerId);}catch{}
+ void beginVoice(event.pointerId,event.clientX);
+});
+voiceButton.addEventListener('pointermove',event=>{
+ if(recordSession?.pointerId===event.pointerId&&recordSession.x-event.clientX>75)cancelVoice('Voice recording cancelled.');
+});
+voiceButton.addEventListener('pointerup',event=>{if(recordSession?.pointerId===event.pointerId)finishVoice();});
+voiceButton.addEventListener('pointercancel',event=>{if(recordSession?.pointerId===event.pointerId)cancelVoice('Voice recording cancelled.');});
+voiceButton.addEventListener('lostpointercapture',event=>{if(recordSession?.pointerId===event.pointerId&&!recordSession.send)cancelVoice();});
+voiceButton.addEventListener('contextmenu',event=>event.preventDefault());
+voiceButton.addEventListener('click',event=>{if(event.detail===0){if(recordSession)finishVoice();else void beginVoice();}});
+$('voiceCancel').onclick=()=>cancelVoice('Voice recording cancelled.');
+document.addEventListener('keydown',event=>{if(event.key==='Escape'&&recordSession)cancelVoice('Voice recording cancelled.');});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelVoice();});
+window.addEventListener('pagehide',()=>cancelVoice());
 $('mediaFile').onchange=()=>{const file=$('mediaFile').files[0];$('mediaFile').value='';$('mediaDialog').close();if(file)void uploadAttachment(file);};
-$('recordVoice').onclick=async()=>{
-  if(!navigator.mediaDevices?.getUserMedia||typeof MediaRecorder==='undefined'){$('recordStatus').textContent='Voice recording is not supported in this browser.';return;}
-  clearRecording();const generation=recordGeneration;
-  $('recordVoice').disabled=true;$('recordStatus').textContent='Allow microphone access…';
-  try{
-    const stream=await navigator.mediaDevices.getUserMedia({audio:true});
-    if(generation!==recordGeneration||!$('mediaDialog').open){stream.getTracks().forEach(t=>t.stop());return;}
-    recordStream=stream;recordChunks=[];
-    const options=['audio/webm;codecs=opus','audio/ogg;codecs=opus','audio/mp4'].find(type=>MediaRecorder.isTypeSupported(type));
-    recorder=new MediaRecorder(stream,options?{mimeType:options}:undefined);
-    recorder.ondataavailable=e=>{if(generation===recordGeneration&&e.data.size)recordChunks.push(e.data);};
-    recorder.onstop=()=>{
-      stream.getTracks().forEach(t=>t.stop());clearTimeout(recordTimer);
-      if(generation!==recordGeneration)return;
-      const mime=(recorder.mimeType||recordChunks[0]?.type||'audio/webm').split(';')[0];
-      const ext=mime.includes('ogg')?'ogg':mime.includes('mp4')?'m4a':'webm';
-      recordedFile=new File(recordChunks,'Voice message.'+ext,{type:mime});
-      recordPreviewUrl=URL.createObjectURL(recordedFile);
-      $('voicePreview').src=recordPreviewUrl;$('voicePreview').hidden=false;
-      $('sendVoice').hidden=false;$('stopVoice').hidden=true;$('recordVoice').disabled=false;
-      $('recordStatus').textContent='Listen before sending, or record again.';
-    };
-    recorder.start();$('stopVoice').hidden=false;$('recordStatus').textContent='Recording… (45 second maximum)';
-    recordTimer=setTimeout(()=>{if(recorder?.state==='recording')recorder.stop();},45000);
-  }catch(error){clearRecording();$('recordStatus').textContent='Microphone unavailable or permission denied.';}
-};
-$('stopVoice').onclick=()=>{if(recorder?.state==='recording')recorder.stop();};
-$('sendVoice').onclick=()=>{const file=recordedFile;$('mediaDialog').close();if(file)void uploadAttachment(file);};
 async function sendText(text,clearDraft=true){
  text=String(text||'').trim();
- if(locked||!activeChat||!connected||sending||(!admin&&(visitorBlocked||visitorLocalBlocked()||!visitorLoaded))||!text||text.length>1000)return;
+ if(recordSession||locked||!activeChat||!connected||sending||(!admin&&(visitorBlocked||visitorLocalBlocked()||!visitorLoaded))||!text||text.length>1000)return;
  const target=activeChat,first=isFirstMessage(target),input=$('message');stopTyping();lastInteraction=Date.now();
  sending=true;syncSend();
  try{
@@ -628,15 +662,13 @@ for(const [index,group] of emojiGroups.entries()){
 $('emojiSearch').oninput=drawEmojis;
 $('emojiOpen').onclick=()=>{togglePicker('emojiPanel','emojiOpen');if(!$('emojiPanel').hidden)drawEmojis();};
 $('emojiClose').onclick=closePickers;
-$('emojiGif').onclick=()=>openMedia(false);
+$('emojiGif').onclick=()=>openMedia();
 $('gifOpen').onclick=()=>togglePicker('attachMenu','gifOpen');
 document.querySelectorAll('#attachMenu [data-accept]').forEach(button=>button.onclick=()=>{closePickers();$('quickFile').accept=button.dataset.accept;$('quickFile').click();});
 $('cameraAttach').onclick=()=>{closePickers();$('cameraFile').click();};
 for(const id of ['quickFile','cameraFile'])$(id).onchange=()=>{const file=$(id).files[0];$(id).value='';if(file)void uploadAttachment(file);};
-function openMedia(voice){closePickers();$('mediaError').textContent='';$('mediaUrl').value='';$('mediaDialog').showModal();if(voice)$('recordVoice').click();}
-$('linkAttach').onclick=()=>openMedia(false);
-$('voiceAttach').onclick=()=>openMedia(true);
-$('voiceOpen').onclick=()=>openMedia(true);
+function openMedia(){closePickers();$('mediaError').textContent='';$('mediaUrl').value='';$('mediaDialog').showModal();}
+$('linkAttach').onclick=()=>openMedia();
 document.addEventListener('pointerdown',event=>{if(!event.target.closest('.composer-zone'))closePickers();});
 document.addEventListener('keydown',event=>{if(event.key==='Escape')closePickers();});
 $('mediaClose').onclick=()=>$('mediaDialog').close();
@@ -848,6 +880,7 @@ $('pinRemove').onclick=async()=>{
  catch(error){$('pinNote').textContent=error.message;}finally{pinControls(false);}
 };
 function lockChat(){
+ cancelVoice();
  if(!pinRecord||locked)return;
  locked=true;document.title='Meet Hamid — Locked';stopTyping();closePickers();
  document.documentElement.classList.add('chat-locked');
