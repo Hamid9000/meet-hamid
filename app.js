@@ -218,14 +218,13 @@ function syncSend() {
   $('gifOpen').disabled = disabled || !connected || sending;
   $('voiceOpen').disabled = disabled || !connected || sending;
   if (disabled || sending) closePickers();
-  $('backToInbox').hidden=!admin;
   const name=activeChat?displayName(activeChat):'Inbox';
   if(activeChat){$('chatTitle').textContent=name;renderAvatar($('chatAvatar'),activeChat);}else $('chatAvatar').textContent=initials(name);
   $('chatAvatar').disabled=disabled||!connected;
   $('chatSubline').textContent=activeChat?(admin&&chats[activeChat]?.blocked?'Blocked':(connected?'Shared chat':'Connecting…')):'Select a chat';
   $('searchOpen').disabled = !activeChat;
   $('newChat').hidden = admin;
-  $('visitorMenuOpen').hidden=false; $('settingsPin').hidden=false;
+  $('visitorMenuOpen').hidden=false; $('visitorMenuOpen').textContent=admin?'⋮':'☰'; $('settingsPin').hidden=false;
   $('clearHistory').disabled=!activeChat; $('drawerClear').disabled=!activeChat; $('drawerStatus').textContent=connected?'Online':'Offline / connecting';
   $('renameChat').hidden=!activeChat;
   $('renameChat').disabled=disabled||!connected;
@@ -498,10 +497,10 @@ $('loginForm').addEventListener('submit', async event => {
   } catch (error) { fail(error); }
   finally { button.disabled = false; }
 });
-$('backToInbox').onclick = () => {
-  if(!admin)return;
+function returnToInbox() {
+  if(!admin||locked||auth?.currentUser?.uid!==adminUid)return;
   stopTyping();activeChat = null;$('typingStatus').hidden=true;
-  resetSearch();
+  resetSearch();inboxQuery='';$('inboxSearch').value='';
   $('workspace').classList.remove('chat-open');
   $('message').value = '';
   $('chatTitle').textContent = 'Your inbox';
@@ -749,11 +748,13 @@ function openAppDrawer(){
  if(locked)return;
  $('drawerLockNow').hidden=!pinRecord;
  $('drawerSignOut').hidden=!admin||auth?.currentUser?.uid!==adminUid;
+ $('drawerInbox').hidden=!admin||auth?.currentUser?.uid!==adminUid;
  $('drawerClear').disabled=!activeChat;
  $('aboutRole').textContent=admin?'Your private owner inbox. Messages and attachments are stored online and are not end-to-end encrypted.':'Return in the same browser for replies. Messages and attachments are stored online and are not end-to-end encrypted.';
  if(!$('visitorDrawer').open)$('visitorDrawer').showModal();
 }
 $('visitorMenuOpen').onclick=openAppDrawer;
+$('drawerInbox').onclick=()=>fromDialog($('visitorDrawer'),returnToInbox);
 $('drawerSignOut').onclick=()=>fromDialog($('visitorDrawer'),()=>{if(admin&&auth?.currentUser?.uid===adminUid)signOut(auth).catch(fail);});
 $('drawerClose').onclick=()=>$('visitorDrawer').close();
 $('visitorDrawer').onclick=e=>{if(e.target===$('visitorDrawer')){const b=e.target.getBoundingClientRect();if(e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)e.target.close();}};

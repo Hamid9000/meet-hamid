@@ -27,7 +27,7 @@ No visitor account registration is required. Your browser automatically gets an 
 2. Sign in using the email and password of your configured Firebase admin account. Leave **Keep me signed in on this device** selected to retain the authenticated session after closing the browser; deselect it on shared devices. Sign out to end the session. The app does not store your password.
 3. Select a visitor's conversation to read messages.
 4. Type a reply and tap **Send**.
-5. On mobile, use the **Inbox** button to return to the conversation list.
+5. On any device, open the chat menu (⋮), then tap **Inbox** to return to the full conversation list.
 
 Each visitor has a unique chat ID. Unnamed visitors appear as Stranger; the short random ID is visible only to the owner. After the first reply, the owner can optionally save a private nickname. Rename or remove the nickname anytime. Owner nicknames are stored separately in Supabase and visible only to the authenticated owner. Matching nicknames do not merge conversations. Unread messages are highlighted in the inbox.
 

@@ -427,3 +427,7 @@ html.chat-locked #lockScreen::backdrop{background:var(--panel);}
 /* Keep per-conversation controls compact on small screens. */
 #chatPreferencesTitle{overflow-wrap:anywhere;min-width:0;}
 @media(max-width:650px){#chatPreferencesOpen{font-size:19px;min-width:28px;width:28px;padding:0;}.chat-heading{gap:5px;}.chat-tools #blockChat{padding:5px;font-size:11px;}}
+
+/* Inbox menu returns to the full conversation list on desktop as well as mobile. */
+.workspace.owner:not(.chat-open) .chat{display:none;}
+.workspace.owner:not(.chat-open) #sidebar{width:100%;flex:1 1 auto;border-right:0;}
