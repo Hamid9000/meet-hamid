@@ -431,3 +431,10 @@ html.chat-locked #lockScreen::backdrop{background:var(--panel);}
 /* Inbox menu returns to the full conversation list on desktop as well as mobile. */
 .workspace.owner:not(.chat-open) .chat{display:none;}
 .workspace.owner:not(.chat-open) #sidebar{width:100%;flex:1 1 auto;border-right:0;}
+
+/* Separate global slide menu and conversation actions. */
+.chat-menu{position:fixed;margin:0;inset:80px 16px auto auto;width:min(310px,calc(100vw - 32px));max-height:calc(100dvh - 98px);overflow:auto;}
+.chat-menu .drawer-nav button{padding:11px 12px;font-size:14px;}
+.chat-menu .dialog-head h2{font-size:17px;overflow-wrap:anywhere;min-width:0;}
+#chatMoreOpen{font-size:25px;}
+@media(max-width:650px){.chat-menu{inset:58px 10px auto auto;max-height:calc(100dvh - 74px);}}

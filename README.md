@@ -107,3 +107,6 @@ Both roles can choose 10 original short synthesized notification tones (five cla
 
 ### Per-conversation preferences
 Tap ⚙ in a selected chat header to set its own wallpaper and incoming notification tone, preview each and reset to the app defaults. Settings are independent per conversation, role and browser; the other participant is not affected. Global Notifications On/Off remains the master switch, including for custom tones. Custom sound is selected using the ID of the actual incoming conversation, including when a different chat is open.
+
+### Main and conversation menus
+The main slide menu (☰) contains Settings, About, and Sign out for the authenticated owner. Global notification and wallpaper defaults, PIN and Lock now are inside Settings. Each conversation has its own ⋮ menu containing Inbox (owner), Rename, Block/Unblock, Clear chat history, Chat settings, Wallpaper settings and Sound settings. The owner block uses Firebase rules; visitor Block replies is a local browser preference that suppresses new replies and alerts and disables sending while enabled. It does not stop the owner writing to the cloud. Unblocking may reveal hidden messages. Visitor identities do not have an owner inbox or sign-out account action.

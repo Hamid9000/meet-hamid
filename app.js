@@ -116,7 +116,7 @@ function wasPrompted(role,id){try{return localStorage.getItem(promptKey(role,id)
 function notePrompt(role,id){try{localStorage.setItem(promptKey(role,id),'1');}catch{}}
 function openNameDialog(target){if(locked||!target||$('nameDialog').open||nameSaving)return;nameTarget=target;notePrompt(admin?'owner':'visitor',target);$('nameTitle').textContent='Rename chat';$('nameExplanation').textContent='Both people will see this same title.';$('nameInput').value=displayName(target)==='Stranger'?'':displayName(target);$('nameError').textContent='';$('nameDialog').showModal();}
 function maybePromptName(target,first){if(first&&activeChat===target&&displayName(target)==='Stranger'&&!wasPrompted(admin?'owner':'visitor',target))openNameDialog(target);}
-$('renameChat').onclick=()=>openNameDialog(activeChat);
+$('renameChat').onclick=()=>fromDialog($('chatMenu'),()=>openNameDialog(activeChat));
 $('nameSkip').onclick=()=>{if(!nameSaving)$('nameDialog').close();};
 $('nameDialog').addEventListener('cancel',e=>{if(nameSaving)e.preventDefault();});
 function setNameBusy(v){nameSaving=v;$('nameSave').disabled=v;$('nameSkip').disabled=v;$('nameInput').disabled=v;}
@@ -127,7 +127,7 @@ $('nameForm').onsubmit=async e=>{
  try{await titleRequest('save',target,{title});epoch++;mergeShared(target,{title});updateSharedUI();if(admin)renderList();$('nameDialog').close();}
  catch(error){$('nameError').textContent=error.message;}finally{setNameBusy(false);}
 };
-$('chatAvatar').onclick=()=>{if(!activeChat||(!admin&&visitorBlocked))return;profileTarget=activeChat;$('profileFile').value='';$('profileError').textContent='';renderAvatar($('profilePreview'),profileTarget);$('profileDialog').showModal();};
+$('chatAvatar').onclick=()=>{if(!activeChat||(!admin&&(visitorBlocked||visitorLocalBlocked())))return;profileTarget=activeChat;$('profileFile').value='';$('profileError').textContent='';renderAvatar($('profilePreview'),profileTarget);$('profileDialog').showModal();};
 $('profileClose').onclick=()=>{if(!profileSaving)$('profileDialog').close();};
 $('profileDialog').addEventListener('cancel',e=>{if(profileSaving)e.preventDefault();});
 async function changePhoto(remove=false){
@@ -146,7 +146,7 @@ function updateTicks(){
  $('messages').querySelectorAll('.read-tick').forEach(el=>{const time=Number(el.dataset.time),id=el.dataset.messageId,seen=Number(state.seen||0)>time||(Number(state.seen||0)===time&&String(state.seen_id||'')>=id);el.textContent=seen?'✓✓':'✓';el.classList.toggle('seen',seen);el.title=seen?'Seen':'Sent';el.setAttribute('aria-label',seen?'Seen':'Sent');});
 }
 async function markSeen(){
- if(locked||!activeChat||document.hidden||!document.hasFocus()||chatQuery||(!admin&&visitorBlocked))return;
+ if(locked||!activeChat||document.hidden||!document.hasFocus()||chatQuery||(!admin&&(visitorBlocked||visitorLocalBlocked())))return;
  const target=activeChat,other=admin?'visitor':'admin',latest=visibleEntries(currentMessages,target).filter(([,m])=>m.sender===other).at(-1);
  if(!latest||typeof latest[1].createdAt!=='number')return;
  const [id,msg]=latest,old=lastSeen.get(target);if(old&&old.time===msg.createdAt&&old.id===id)return;
@@ -210,8 +210,8 @@ function fail(error) {
 }
 function syncSend() {
   applyAppearance();
-  $('chatPreferencesOpen').disabled=!activeChat||locked;
-  const disabled = locked || !activeChat || (!admin && (visitorBlocked || !visitorLoaded));
+  $('chatMoreOpen').disabled=!activeChat||locked;
+  const disabled = locked || !activeChat || (!admin && (visitorBlocked || visitorLocalBlocked() || !visitorLoaded));
   $('send').disabled = !connected || disabled || sending;
   $('message').disabled = disabled;
   $('emojiOpen').disabled = disabled;
@@ -221,17 +221,18 @@ function syncSend() {
   const name=activeChat?displayName(activeChat):'Inbox';
   if(activeChat){$('chatTitle').textContent=name;renderAvatar($('chatAvatar'),activeChat);}else $('chatAvatar').textContent=initials(name);
   $('chatAvatar').disabled=disabled||!connected;
-  $('chatSubline').textContent=activeChat?(admin&&chats[activeChat]?.blocked?'Blocked':(connected?'Shared chat':'Connecting…')):'Select a chat';
+  $('chatSubline').textContent=activeChat?((admin&&chats[activeChat]?.blocked)||(!admin&&visitorLocalBlocked())?'Blocked':(connected?'Shared chat':'Connecting…')):'Select a chat';
   $('searchOpen').disabled = !activeChat;
   $('newChat').hidden = admin;
-  $('visitorMenuOpen').hidden=false; $('visitorMenuOpen').textContent=admin?'⋮':'☰'; $('settingsPin').hidden=false;
-  $('clearHistory').disabled=!activeChat; $('drawerClear').disabled=!activeChat; $('drawerStatus').textContent=connected?'Online':'Offline / connecting';
+  $('visitorMenuOpen').hidden=false; $('visitorMenuOpen').textContent='☰'; $('settingsPin').hidden=false;
+  $('drawerStatus').textContent=connected?'Online':'Offline / connecting';
   $('renameChat').hidden=!activeChat;
   $('renameChat').disabled=disabled||!connected;
   $('renameChat').textContent='Rename';
   document.querySelectorAll('.quick-message').forEach(button=>button.disabled=!connected||disabled||sending);
-  $('blockChat').hidden = !admin || !activeChat;
-  if (admin && activeChat) $('blockChat').textContent = chats[activeChat]?.blocked === true ? 'Unblock' : 'Block';
+  $('blockChat').hidden=!activeChat;
+  $('blockChat').disabled=!activeChat||(!connected&&admin);
+  if(activeChat)$('blockChat').textContent=admin?(chats[activeChat]?.blocked?'Unblock':'Block'):(visitorLocalBlocked()?'Unblock replies (this browser)':'Block replies (this browser)');
 }
 function initials(name) { return String(name||'H').trim().split(/\s+/).slice(0,2).map(s=>Array.from(s)[0]||'').join('').toUpperCase() || 'H'; }
 function empty(text) {
@@ -243,7 +244,7 @@ function empty(text) {
   const avatar=document.createElement('div');avatar.className='welcome-avatar';renderAvatar(avatar,activeChat);
   const heading=document.createElement('strong');heading.textContent=displayName(activeChat);
   card.append(avatar,heading,p);
-  if(!admin&&!visitorBlocked){const choices=document.createElement('div');choices.className='quick-choices';for(const text of ['👋 Hi','Hello Hamid','How are you?']){const button=document.createElement('button');button.type='button';button.className='quick-message';button.textContent=text;button.disabled=!connected||sending||!visitorLoaded;button.onclick=()=>void sendText(text,false);choices.append(button);}const own=document.createElement('button');own.type='button';own.className='quick-own';own.textContent='Type your own message';own.onclick=()=>$('message').focus();choices.append(own);card.append(choices);}
+  if(!admin&&!visitorBlocked&&!visitorLocalBlocked()){const choices=document.createElement('div');choices.className='quick-choices';for(const text of ['👋 Hi','Hello Hamid','How are you?']){const button=document.createElement('button');button.type='button';button.className='quick-message';button.textContent=text;button.disabled=!connected||sending||!visitorLoaded;button.onclick=()=>void sendText(text,false);choices.append(button);}const own=document.createElement('button');own.type='button';own.className='quick-own';own.textContent='Type your own message';own.onclick=()=>$('message').focus();choices.append(own);card.append(choices);}
   $('messages').replaceChildren(card);
 }
 function renderMessages(messages) {
@@ -472,7 +473,7 @@ async function start() {
         const data = snapshot.val() || {};
         visitorName = typeof data.name === 'string' ? data.name : '';
         visitorBlocked = data.blocked === true;
-        if (visitorBlocked) info('This chat is blocked by the owner.',true); else info(privacy);
+        if (visitorBlocked) info('This chat is blocked by the owner.',true); else if(visitorLocalBlocked()) info('Replies are blocked locally in this browser.',true); else info(privacy);
         for(const [key,msg] of sorted(data.messages)) { if(visitorInitialized && !visitorReceived.has(key) && msg.sender==='admin') void notifyIncoming(uid); visitorReceived.add(key); }
         visitorInitialized=true;
         visitorLoaded = true;
@@ -521,7 +522,7 @@ async function writeChatMessage(target,text) {
   await set(messageRef,{sender:admin?'admin':'visitor',text,createdAt:serverTimestamp()});
 }
 async function uploadAttachment(file) {
-  if (!file || !activeChat || !connected || sending || (!admin && visitorBlocked)) return;
+  if (!file || !activeChat || !connected || sending || (!admin && (visitorBlocked||visitorLocalBlocked()))) return;
   if (file.size<1 || file.size>5*1024*1024) {info('Choose a file up to 5 MB.',true);return;}
   const target=activeChat,user=auth.currentUser,first=isFirstMessage(target);lastInteraction=Date.now();
   sending=true;syncSend();info('Uploading attachment…');
@@ -529,6 +530,7 @@ async function uploadAttachment(file) {
   try{
     result=await mediaRequest('upload',target,null,file,user);
     if(auth.currentUser?.uid!==user?.uid)throw new Error('Session changed. Please try again.');
+    if(visitorLocalBlocked(target))throw new Error('Replies are blocked locally.');
     await writeChatMessage(target,'[[attachment:'+result.id+']] '+result.name);
     info('Attachment sent.');maybePromptName(target,first);
   }catch(error){
@@ -581,7 +583,7 @@ $('stopVoice').onclick=()=>{if(recorder?.state==='recording')recorder.stop();};
 $('sendVoice').onclick=()=>{const file=recordedFile;$('mediaDialog').close();if(file)void uploadAttachment(file);};
 async function sendText(text,clearDraft=true){
  text=String(text||'').trim();
- if(locked||!activeChat||!connected||sending||(!admin&&(visitorBlocked||!visitorLoaded))||!text||text.length>1000)return;
+ if(locked||!activeChat||!connected||sending||(!admin&&(visitorBlocked||visitorLocalBlocked()||!visitorLoaded))||!text||text.length>1000)return;
  const target=activeChat,first=isFirstMessage(target),input=$('message');stopTyping();lastInteraction=Date.now();
  sending=true;syncSend();
  try{
@@ -593,7 +595,7 @@ async function sendText(text,clearDraft=true){
  finally{sending=false;syncSend();}
 }
 $('messageForm').addEventListener('submit',event=>{event.preventDefault();void sendText($('message').value);});
-function openSettings(){if(locked)return;$('newChat').hidden=admin;$('settingsDialog').showModal();}
+function openSettings(){if(locked)return;$('newChat').hidden=admin;$('settingsLockNow').hidden=!pinRecord;$('settingsDialog').showModal();}
 $('settingsOpen').onclick=()=>openAppDrawer();
 $('settingsClose').onclick=()=>$('settingsDialog').close();
 $('themeSelect').onchange=()=>{appearance.theme=$('themeSelect').value;saveAppearance();};
@@ -645,7 +647,14 @@ $('newChat').onclick=async()=>{
   try{await signOut(auth);}catch(error){info(error.message,true);}
 };
 $('blockChat').onclick=async()=>{
-  if(!admin||!activeChat)return;
+  $('chatMenu').close();
+  if(locked||!activeChat)return;
+  if(!admin){
+    const target=activeChat,blocked=visitorLocalBlocked(target);
+    if(!confirm(blocked?'Unblock replies on this browser? Hidden replies may become visible.':'Block new replies and alerts on this browser? The owner can still send messages to the server.'))return;
+    const next={...localBlocks};if(blocked)delete next[target];else next[target]=Date.now();
+    try{writeLocal(localBlockKey,next);localBlocks=next;stopTyping();renderMessages(currentMessages);syncSend();info(visitorBlocked?'This chat is blocked by the owner.':blocked?'Replies unblocked.':'Replies blocked locally in this browser.',visitorBlocked||!blocked);}catch{info('Could not save local block.',true);}return;
+  }
   const target=activeChat,blocked=chats[target]?.blocked===true;
   if(!confirm(blocked?'Unblock this chat?':'Block this conversation from sending more messages?'))return;
   try{await set(ref(db,'chats/'+target+'/blocked'),!blocked);info(blocked?'Chat unblocked.':'Chat blocked.');}catch(error){info('Could not update chat: '+error.message,true);}
@@ -654,15 +663,18 @@ $('blockChat').onclick=async()=>{
 /* Settings are local to this browser and role; no credentials are sent to the server. */
 function readLocal(key,fallback){try{return JSON.parse(localStorage.getItem(key)||'null')??fallback;}catch{return fallback;}}
 const roleKey='meet-hamid-'+(admin?'owner':'visitor')+'-';
+const localBlockKey=roleKey+'local-block-v1';
+let localBlocks=readLocal(localBlockKey,{});
+function visitorLocalBlocked(id=activeChat){return !admin&&!!id&&!!localBlocks[id];}
 const notificationKey=roleKey+'notifications-v2', clearKey=roleKey+'history-v2', pinKey=roleKey+'pin-v2';
 let notificationPrefs={enabled:admin&&typeof Notification!=='undefined'&&Notification.permission==='granted',sound:'chime',...readLocal(notificationKey,{})};
 let cleared=readLocal(clearKey,{}), pinRecord=readLocal(pinKey,null), locked=false, pinBusy=false, unlockFailures=0, retryAt=0;
 let visitorReceived=new Set(), visitorInitialized=false, soundContext;
 function writeLocal(key,value){localStorage.setItem(key,JSON.stringify(value));}
-function visibleEntries(messages,id){const cut=cleared[id];return sorted(messages).filter(([key,m])=>!cut||m.createdAt>cut.time||(m.createdAt===cut.time&&key>cut.key));}
+function visibleEntries(messages,id){const cut=cleared[id],blockTime=visitorLocalBlocked(id)?localBlocks[id]:0;return sorted(messages).filter(([key,m])=>(!cut||m.createdAt>cut.time||(m.createdAt===cut.time&&key>cut.key))&&(!blockTime||m.sender!=='admin'||m.createdAt<blockTime));}
 function clearChatHistory(){
   if(locked||!activeChat)return;
-  const target=activeChat, latest=visibleEntries(currentMessages,target).at(-1);
+  const target=activeChat, latest=sorted(currentMessages).filter(([key,m])=>!cleared[target]||m.createdAt>cleared[target].time||(m.createdAt===cleared[target].time&&key>cleared[target].key)).at(-1);
   if(!latest){info('No chat history to clear.');return;}
   if(!confirm('Clear chat history on this browser only? The other person will keep their messages.'))return;
   const next={...cleared,[target]:{key:latest[0],time:latest[1].createdAt}};
@@ -715,7 +727,7 @@ function playSound(sound=notificationPrefs.sound){
 document.addEventListener('pointerdown',prepareSound,{passive:true});
 document.addEventListener('keydown',prepareSound);
 async function notifyIncoming(chatId){
-  if(!notificationPrefs.enabled)return;
+  if(!notificationPrefs.enabled||visitorLocalBlocked(chatId))return;
   playSound(chatSoundFor(chatId));
   if(document.hidden||locked||!document.hasFocus())await showOwnerNotification();
 }
@@ -746,19 +758,20 @@ $('notificationTest').onclick=async()=>{
 function fromDialog(source,action){if(source.open)source.close();action();}
 function openAppDrawer(){
  if(locked)return;
- $('drawerLockNow').hidden=!pinRecord;
  $('drawerSignOut').hidden=!admin||auth?.currentUser?.uid!==adminUid;
- $('drawerInbox').hidden=!admin||auth?.currentUser?.uid!==adminUid;
- $('drawerClear').disabled=!activeChat;
  $('aboutRole').textContent=admin?'Your private owner inbox. Messages and attachments are stored online and are not end-to-end encrypted.':'Return in the same browser for replies. Messages and attachments are stored online and are not end-to-end encrypted.';
  if(!$('visitorDrawer').open)$('visitorDrawer').showModal();
 }
 $('visitorMenuOpen').onclick=openAppDrawer;
-$('drawerInbox').onclick=()=>fromDialog($('visitorDrawer'),returnToInbox);
+$('chatMoreOpen').onclick=()=>{if(locked||!activeChat)return;$('chatMenuTitle').textContent=displayName(activeChat);$('chatInbox').hidden=!admin;$('chatMenu').showModal();};
+$('chatMenuClose').onclick=()=>$('chatMenu').close();
+$('chatInbox').onclick=()=>fromDialog($('chatMenu'),returnToInbox);
+$('chatClear').onclick=()=>fromDialog($('chatMenu'),clearChatHistory);
+$('settingsLockNow').onclick=()=>fromDialog($('settingsDialog'),lockChat);
 $('drawerSignOut').onclick=()=>fromDialog($('visitorDrawer'),()=>{if(admin&&auth?.currentUser?.uid===adminUid)signOut(auth).catch(fail);});
 $('drawerClose').onclick=()=>$('visitorDrawer').close();
 $('visitorDrawer').onclick=e=>{if(e.target===$('visitorDrawer')){const b=e.target.getBoundingClientRect();if(e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)e.target.close();}};
-function openChatPreferences(){
+function openChatPreferences(mode='both'){
  if(locked||!activeChat)return;
  settingsTarget=activeChat;
  const selected=chatPreference(settingsTarget);
@@ -766,6 +779,8 @@ function openChatPreferences(){
  $('chatWallpaper').value=selected.wallpaper||'default';
  $('chatTone').value=selected.sound||'default';
  $('chatPreferencesNote').textContent='';
+ $('chatWallpaperLabel').hidden=mode==='sound';$('chatWallPreview').hidden=mode==='sound';$('chatToneLabel').hidden=mode==='wallpaper';$('chatTonePreview').hidden=mode==='wallpaper';
+ $('chatPreferencesReset').hidden=mode!=='both';
  updateChatLookPreview();
  $('chatPreferencesDialog').showModal();
 }
@@ -773,7 +788,9 @@ function updateChatLookPreview(){
  const choice=$('chatWallpaper').value;
  $('chatWallPreview').dataset.wallpaper=choice==='default'?appearance.wallpaper:choice;
 }
-$('chatPreferencesOpen').onclick=openChatPreferences;
+$('chatPreferencesOpen').onclick=()=>fromDialog($('chatMenu'),()=>openChatPreferences('both'));
+$('chatWallpaperOpen').onclick=()=>fromDialog($('chatMenu'),()=>openChatPreferences('wallpaper'));
+$('chatSoundOpen').onclick=()=>fromDialog($('chatMenu'),()=>openChatPreferences('sound'));
 $('chatPreferencesClose').onclick=()=>{stopSound();$('chatPreferencesDialog').close();};
 $('chatPreferencesDialog').addEventListener('close',stopSound);
 $('chatWallpaper').onchange=updateChatLookPreview;
@@ -797,17 +814,13 @@ function saveChatPreferences(reset=false){
 $('chatPreferencesSave').onclick=()=>saveChatPreferences();
 $('chatPreferencesReset').onclick=()=>saveChatPreferences(true);
 $('drawerSettings').onclick=()=>fromDialog($('visitorDrawer'),openSettings);
-$('drawerNotifications').onclick=()=>fromDialog($('visitorDrawer'),openNotifications);
-$('drawerClear').onclick=()=>fromDialog($('visitorDrawer'),clearChatHistory);
 $('drawerAbout').onclick=()=>{const p=$('aboutContent');p.hidden=!p.hidden;$('drawerAbout').setAttribute('aria-expanded',String(!p.hidden));};
 $('settingsNotifications').onclick=()=>fromDialog($('settingsDialog'),openNotifications);
-$('clearHistory').onclick=()=>fromDialog($('settingsDialog'),clearChatHistory);
 function openPinSettings(){
  if(locked)return;
  const exists=!!pinRecord;$('oldPinLabel').hidden=!exists;$('oldPin').required=exists;$('pinRemove').hidden=!exists;
  $('pinSetupForm').reset();$('pinNote').textContent='';$('pinSettings').showModal();
 }
-$('drawerPin').onclick=()=>fromDialog($('visitorDrawer'),openPinSettings);
 $('settingsPin').onclick=()=>fromDialog($('settingsDialog'),openPinSettings);
 $('pinClose').onclick=()=>{if(!pinBusy)$('pinSettings').close();};
 function hex(bytes){return Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');}
@@ -843,7 +856,6 @@ function lockChat(){
  if(!$('lockScreen').open)$('lockScreen').showModal();
  syncSend();
 }
-$('drawerLockNow').onclick=lockChat;
 $('lockScreen').addEventListener('cancel',e=>e.preventDefault());
 $('unlockForm').onsubmit=async e=>{
  e.preventDefault();if(pinBusy)return;

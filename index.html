@@ -13,7 +13,7 @@
       document.head.append(manifest);
     }
   </script>
-  <link rel="stylesheet" href="style.css?v=inbox-menu8">
+  <link rel="stylesheet" href="style.css?v=split-menu9">
 </head>
 <body>
 <main class="shell">
@@ -42,7 +42,7 @@
     </aside>
     <section class="chat" aria-label="Chat">
       <div class="chathead">
-        <div class="chat-heading"><button id="visitorMenuOpen" hidden class="icon-button visitor-menu-button" type="button" aria-label="Open app menu" title="App menu">☰</button><button type="button" class="chat-avatar" id="chatAvatar" title="Change shared chat photo" aria-label="Change shared chat photo">S</button><div class="chat-identity"><h1 id="chatTitle">Say hello.</h1><span id="chatSubline">Chat with Hamid</span></div><div class="chat-tools"><button id="chatPreferencesOpen" type="button" class="icon-button" aria-label="This chat settings" title="This chat settings">⚙</button><button id="searchOpen" type="button" class="icon-button" aria-label="Find messages" title="Find messages"><span class="search-glyph"></span></button><button id="renameChat" type="button" class="secondary" hidden>Rename</button><button id="blockChat" type="button" class="secondary" hidden>Block</button></div></div>
+        <div class="chat-heading"><button id="visitorMenuOpen" hidden class="icon-button visitor-menu-button" type="button" aria-label="Open app menu" title="App menu">☰</button><button type="button" class="chat-avatar" id="chatAvatar" title="Change shared chat photo" aria-label="Change shared chat photo">S</button><div class="chat-identity"><h1 id="chatTitle">Say hello.</h1><span id="chatSubline">Chat with Hamid</span></div><div class="chat-tools"><button id="searchOpen" type="button" class="icon-button" aria-label="Find messages" title="Find messages"><span class="search-glyph"></span></button><button id="chatMoreOpen" type="button" class="icon-button" aria-label="Conversation menu" title="Conversation menu">⋮</button></div></div>
         <label id="chatSearchBox" hidden class="chat-search"><input id="chatSearch" type="search" placeholder="Search messages" aria-label="Search messages"></label>
         <p id="chatHint">No sign-up needed. Return in the same browser to see replies.</p>
         
@@ -79,17 +79,24 @@
 <dialog id="visitorDrawer" class="visitor-drawer" aria-labelledby="drawerName">
   <div class="drawer-header"><div class="mark" aria-hidden="true">H</div><strong id="drawerName">Meet Hamid</strong><button id="drawerClose" class="icon-button" type="button" aria-label="Close menu">×</button></div>
   <nav class="drawer-nav" aria-label="App menu">
-    <button id="drawerInbox" type="button" hidden>▤ <span>Inbox</span></button>
     <button id="drawerSettings" type="button">⚙ <span>Settings</span></button>
-    <button id="drawerNotifications" type="button">🔔 <span>Notifications &amp; sound</span></button>
-    <button id="drawerClear" type="button">⌫ <span>Clear chat history</span></button>
-    <button id="drawerPin" type="button">🔒 <span>PIN lock</span></button>
-    <button id="drawerLockNow" type="button" hidden>🔐 <span>Lock now</span></button>
     <button id="drawerSignOut" type="button" hidden>↪ <span>Sign out</span></button>
     <button id="drawerAbout" type="button" aria-expanded="false" aria-controls="aboutContent">ⓘ <span>About</span></button>
   </nav>
   <section id="aboutContent" class="drawer-about" hidden><h3>About Meet Hamid</h3><p>A personal messaging app created by Hamid. Send messages without signing up or sharing a phone number.</p><p id="aboutRole">Return in the same browser for replies. Messages and attachments are stored online and are not end-to-end encrypted.</p></section>
   <footer id="drawerStatus" class="drawer-status">Connecting…</footer>
+</dialog>
+<dialog id="chatMenu" class="settings-dialog chat-menu" aria-labelledby="chatMenuTitle">
+  <div class="dialog-head"><h2 id="chatMenuTitle">Chat menu</h2><button id="chatMenuClose" class="icon-button" type="button" aria-label="Close chat menu">×</button></div>
+  <nav class="drawer-nav" aria-label="Conversation actions">
+    <button id="chatInbox" type="button" hidden>Inbox</button>
+    <button id="renameChat" type="button">Rename</button>
+    <button id="blockChat" type="button">Block</button>
+    <button id="chatClear" type="button">Clear chat history</button>
+    <button id="chatPreferencesOpen" type="button">Chat settings</button>
+    <button id="chatWallpaperOpen" type="button">Wallpaper settings</button>
+    <button id="chatSoundOpen" type="button">Sound settings</button>
+  </nav>
 </dialog>
 <dialog id="notificationDialog" class="settings-dialog">
   <div class="dialog-head"><h2>Notifications &amp; sound</h2><button id="notificationClose" class="icon-button" type="button" aria-label="Close">×</button></div>
@@ -119,9 +126,9 @@
 <dialog id="chatPreferencesDialog" class="settings-dialog">
   <div class="dialog-head"><h2 id="chatPreferencesTitle">Chat settings</h2><button id="chatPreferencesClose" type="button" class="icon-button" aria-label="Close">×</button></div>
   <p class="dialog-note">Changes apply only to this conversation on this browser.</p>
-  <label>Chat wallpaper<select id="chatWallpaper"><option value="default">Use app default</option><optgroup label="Original wallpapers"><option value="mint">Mint</option><option value="ocean">Ocean</option><option value="sand">Sand</option><option value="rose">Rose</option><option value="plain">Plain</option></optgroup><optgroup label="Classic wallpapers"><option value="slate">Slate waves</option><option value="sky">Cloud sky</option><option value="forest">Forest mist</option><option value="lavender">Lavender</option><option value="midnight">Midnight stars</option></optgroup><optgroup label="Romantic &amp; couple wallpapers"><option value="heart">Little hearts</option><option value="blush">Blush glow</option><option value="sunset">Sunset together</option><option value="peach">Peach bloom</option><option value="starlove">Starlit love</option></optgroup></select></label>
+  <label id="chatWallpaperLabel">Chat wallpaper<select id="chatWallpaper"><option value="default">Use app default</option><optgroup label="Original wallpapers"><option value="mint">Mint</option><option value="ocean">Ocean</option><option value="sand">Sand</option><option value="rose">Rose</option><option value="plain">Plain</option></optgroup><optgroup label="Classic wallpapers"><option value="slate">Slate waves</option><option value="sky">Cloud sky</option><option value="forest">Forest mist</option><option value="lavender">Lavender</option><option value="midnight">Midnight stars</option></optgroup><optgroup label="Romantic &amp; couple wallpapers"><option value="heart">Little hearts</option><option value="blush">Blush glow</option><option value="sunset">Sunset together</option><option value="peach">Peach bloom</option><option value="starlove">Starlit love</option></optgroup></select></label>
   <div id="chatWallPreview" class="wallpaper-preview" aria-hidden="true"><span>Hello!</span><span>Hey 😊</span></div>
-  <label>Notification sound<select id="chatTone"><option value="default">Use app default</option><optgroup label="Classic tones"><option value="chime">Chime</option><option value="ping">Soft ping</option><option value="breeze">Breeze</option><option value="bell">Crystal bell</option><option value="sunrise">Sunrise</option></optgroup><optgroup label="Romantic &amp; couple tones"><option value="heartbeat">Heartbeat</option><option value="sweet">Sweet hello</option><option value="together">Together</option><option value="moonlight">Moonlight</option><option value="loveletter">Love letter</option></optgroup><option value="off">Silent</option></select></label>
+  <label id="chatToneLabel">Notification sound<select id="chatTone"><option value="default">Use app default</option><optgroup label="Classic tones"><option value="chime">Chime</option><option value="ping">Soft ping</option><option value="breeze">Breeze</option><option value="bell">Crystal bell</option><option value="sunrise">Sunrise</option></optgroup><optgroup label="Romantic &amp; couple tones"><option value="heartbeat">Heartbeat</option><option value="sweet">Sweet hello</option><option value="together">Together</option><option value="moonlight">Moonlight</option><option value="loveletter">Love letter</option></optgroup><option value="off">Silent</option></select></label>
   <button id="chatTonePreview" type="button" class="secondary">▶ Listen to sound</button>
   <button id="chatPreferencesSave" type="button">Save chat settings</button>
   <button id="chatPreferencesReset" type="button" class="secondary">Reset to app defaults</button>
@@ -133,8 +140,8 @@
   <label>Chat wallpaper<select id="wallpaperSelect"><optgroup label="Original wallpapers"><option value="mint">Mint</option><option value="ocean">Ocean</option><option value="sand">Sand</option><option value="rose">Rose</option><option value="plain">Plain</option></optgroup><optgroup label="Classic wallpapers"><option value="slate">Slate waves</option><option value="sky">Cloud sky</option><option value="forest">Forest mist</option><option value="lavender">Lavender</option><option value="midnight">Midnight stars</option></optgroup><optgroup label="Romantic &amp; couple wallpapers"><option value="heart">Little hearts</option><option value="blush">Blush glow</option><option value="sunset">Sunset together</option><option value="peach">Peach bloom</option><option value="starlove">Starlit love</option></optgroup></select></label>
   <div id="wallpaperPreview" class="wallpaper-preview" aria-hidden="true"><span>Hello!</span><span>Hey 😊</span></div>
   <button type="button" id="settingsNotifications" class="secondary">Notifications &amp; sound</button>
-  <button type="button" id="clearHistory" class="secondary">Clear chat history</button>
   <button type="button" id="settingsPin" class="secondary">PIN lock</button>
+  <button type="button" id="settingsLockNow" class="secondary" hidden>Lock now</button>
   <button type="button" id="newChat" class="secondary">Start new chat</button>
 </dialog>
 <dialog id="nameDialog" class="settings-dialog name-dialog">
@@ -183,6 +190,6 @@
   window.addEventListener('resize', syncChatHeight);
   syncChatHeight();
 </script>
-<script type="module" src="app.js?v=inbox-menu8"></script>
+<script type="module" src="app.js?v=split-menu9"></script>
 </body>
 </html>
